@@ -2597,85 +2597,15 @@ function isUncappedProfessionalWeeklyQuest(obj){
       })(),
       (()=>{
         if(isCapped)return null;
-        // Repas sans stimulation : un seul bouton +1 repas
-        if(obj.id==="sp_mealnostim"){
-          const isMax = d >= (obj.target||2);
-          if(isMax) return null;
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            h("button",{
-              onClick:e=>{inputs.current[obj.id]="1";validate(obj,e);},
-              style:"flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:1px;transition:all .2s"
-            },"+1 repas")
-          );
-        }
-        // Quête avec tiers (ex: protein x/2) : bouton unique +1 unité
-        if(obj.tiers && obj.tiers.length>0){
-          const isMax = !obj.overGoalXpPer && d >= (obj.target||obj.tiers[obj.tiers.length-1].at);
-          if(isMax) return null;
-          const isLhh = obj.id==="lhh_contacts" || obj.id==="lhh_actions";
-          const unitSing = obj.unit;
-          const unitPlur = ({contact:"contacts",action:"actions"}[obj.unit]||obj.unit);
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            (obj.quickAmounts||(isLhh?[1,10]:[1])).map(n=>h("button",{
-              key:n,onClick:e=>{inputs.current[obj.id]=String(n);validate(obj,e);},
-              style:"flex:1;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:.7px;white-space:nowrap"
-            },"+"+n+" "+(n===1?unitSing:unitPlur)))
-          );
-        }
-        const BONUS_QUICK_AMOUNTS={
-          bonus_shadow_boxing:[1,5,10],
-          bonus_coherence:[1,5,10],
-          bonus_silent:[1,5,10],
-          bonus_martial_flow:[1,5,10],
-          bonus_animal_flow:[1,5,10],
-          bonus_memory:[1,5,10],
-          bonus_sun:[1,5,10],
-          bonus_pullups:[1,5,10],
-          bonus_negative_pullups:[1,10],
-          bonus_australian_pullups:[1,10],
-          weekly_pro_meetings:[1],
-          weekly_pro_actions:[1,10],
-          weekly_pro_anticipation:[1],
-          bonus_jumping_jacks:[50,100],
-          bonus_dead_hang:[1,5],
-          bonus_wall_sit:[1,5]
-        };
-        const bonusQuickAmounts=obj.quickAmounts||BONUS_QUICK_AMOUNTS[obj.id];
-        if(bonusQuickAmounts){
-          const quickUnit=amount=>({rep:"reps",action:"actions"}[obj.unit]&&amount>1?{rep:"reps",action:"actions"}[obj.unit]:obj.unit);
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            bonusQuickAmounts.map(amount=>h("button",{
-              key:amount,
-              onClick:e=>{inputs.current[obj.id]=String(amount);validate(obj,e);},
-              style:"flex:1;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:.7px;transition:all .2s;white-space:nowrap"
-            },"+"+amount+" "+quickUnit(amount)))
-          );
-        }
-        const QUICK_IDS=["sleep","push","abs","squats","negative_pullups","calves","reading","flex","balance","grips","med","water","mob","stomach_vacuum"];
-        const unitLabel={sleep:"h",push:obj.unit,abs:obj.unit,squats:obj.unit,negative_pullups:"rep",calves:obj.unit,reading:"min",flex:"min",balance:"min",grips:"min",med:"min",water:"verre",mob:"min"};
-        const unitLabelPlural={sleep:"h",push:obj.unit==="rep"?"reps":obj.unit,abs:obj.unit==="rep"?"reps":obj.unit,squats:obj.unit==="rep"?"reps":obj.unit,negative_pullups:"reps",calves:"reps",reading:"min",flex:"min",balance:"min",grips:"min",med:"min",water:"verres",mob:"min",stomach_vacuum:"reps",abs:obj.exerciseId==="stomach_vacuum"?"reps":undefined};
-        if(QUICK_IDS.includes(obj.id)){
-          const lbl=unitLabel[obj.id]||obj.unit;
-          const lblPl=unitLabelPlural[obj.id]||obj.unit;
-          const isWater=obj.id==="water";
-          const isSleep=obj.id==="sleep";
-        const quickAmount=isSleep?8:10;
-        const quickAmounts=obj.quickAmounts||[1,...(!isWater&&obj.name!=="Abdos - Gainage"?[quickAmount]:[])];
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            quickAmounts.map(n=>h("button",{
-              key:n,onClick:e=>{inputs.current[obj.id]=String(n);validate(obj,e);},
-              style:"flex:1;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:.7px;white-space:nowrap"
-            },"+"+n+" "+(n===1?lbl:lblPl)))
-          );
-        }
-        return h("div",{class:"qinrow"},
-          h("input",{class:"qin",type:"text",inputMode:"decimal",placeholder:"+ "+obj.unit,id:"qi_"+obj.id,onInput:ev=>{inputs.current[obj.id]=ev.target.value;}}),
-          h("button",{class:"qbtn",onClick:e=>{
-            const el=document.getElementById("qi_"+obj.id);
-            if(el)inputs.current[obj.id]=el.value;
-            validate(obj,e);
-            if(el)el.value="";
-          }},"+XP")
+        // Toutes les quêtes numériques utilisent les mêmes incréments rapides.
+        // La validation existante continue d'appliquer les plafonds et les paliers.
+        const quickAmounts=[1,5,10];
+        return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
+          quickAmounts.map(amount=>h("button",{
+            key:"quick_"+amount,
+            onClick:e=>{inputs.current[obj.id]=String(amount);validate(obj,e);},
+            style:"flex:1;min-width:0;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:1px;transition:all .2s;white-space:nowrap"
+          },"+"+amount))
         );
       })()
     );
