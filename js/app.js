@@ -1,6 +1,6 @@
 import { ensureDailyBonusDraw } from "./bonusDraw.js?v=20261127-wall-sit-codex-v1";
 import { RANKS, RANK_STAT_REQUIREMENTS, STATS, STAT_COLOR, STAT_LBL } from "./config.js";
-import { DEFS, SP, SQ_TIER_COLOR, SQ_TIER_LABEL } from "./questDefs.js?v=20261125-stomach-vacuum-abs-move-v1";
+import { DEFS, SP, SQ_TIER_COLOR, SQ_TIER_LABEL } from "./questDefs.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import { BONUS_QUESTS, BONUS_QUEST_BY_ID, BONUS_QUEST_GOAL } from "./bonusQuestDefs.js?v=20261127-wall-sit-codex-v1";
 import { pickRandomSq, appendUrgentQuestDrawLog } from "./urgentQuestEngine.js?v=20261108-german-bonus-editable-v2";
 import {
@@ -102,10 +102,10 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261202-daily-force-milestones-v1";
-import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261202-daily-force-milestones-v1";
-import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261127-wall-sit-codex-v1";
-import { CatalogEditor } from "./catalogEditor.js?v=20261017-rank-settings-v1";
+} from "./exerciseRotation.js?v=20261202-tier-labels-wall-sit-rotation-v1";
+import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261108-german-bonus-editable-v2";
+import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
+import { CatalogEditor } from "./catalogEditor.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import {
   questRecordUnit,
   recordRotationIdForDay,
@@ -828,7 +828,7 @@ function App(){
   const nextRank = getNext(rank.id);
   const ri       = RANKS.findIndex(r=>r.id===rank.id);
   const prestige = state.prestige||0;
-  const baseObjs = state.objectives||DEFS;
+  const baseObjs = (state.objectives||DEFS).filter(q=>q.id!=="wall_sit");
   const todayExerciseRotation=(state.exerciseRotationByDay||{})[today]||{};
   const objs = rotatedQuestObjects(baseObjs,todayExerciseRotation,state.stats,state.totalXp,ri,prestige)
     .map(obj=>applyQuestTuning(obj,state.questTuning,today));
@@ -4721,7 +4721,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
     if(!showSet)return null;
     const ordered=[...sortStat(reqDailyObjs),...sortStat(objs.filter(o=>o.weekly))];
     const nextDay=addDaysStr(today,1);
-    const rotatingSourceIds=new Set(["push","negative_pullups","abs","squats","stomach_vacuum"]);
+    const rotatingSourceIds=new Set(["push","negative_pullups","abs","squats","stomach_vacuum","wall_sit"]);
     const dailyGoalRows=[
       {label:"Quêtes journalières",items:DEFS.filter(q=>q.daily&&!q.optional&&!rotatingSourceIds.has(q.id)).map(q=>({
         id:q.id,label:q.name,kind:"daily",
@@ -5874,8 +5874,9 @@ function isUncappedProfessionalWeeklyQuest(obj){
         return h("div",null,item.tiers.map((t,index)=>{
           const ps=[h(StatPill,{stat:t.stat,xp:t.xp,showPlus})];
           if(t.xp2&&t.stat2) ps.push(h(StatPill,{stat:t.stat2,xp:t.xp2,showPlus}));
+          const threshold=fmtNum(t.at)+" "+unitPlural(item.unit,t.at);
           return h("div",{key:t.at,style:"margin-top:3px"},
-            h("span",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:#fff"},"Palier "+(index+1)+" : "),
+            h("span",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:#fff"},"Palier "+(index+1)+" : "+threshold+" · "),
             ...ps
           );
         }));
@@ -5911,11 +5912,19 @@ function isUncappedProfessionalWeeklyQuest(obj){
         const shownName=customized?(entry.name||name):name;
         const shownTarget=customized?(Number(entry.target)||target):target;
         const shownUnit=customized?(entry.unit||unit):unit;
-        const shownRewards=customized?[{stat:entry.stat||"Force",xp:(Number(entry.xpPer)||0)+"/"+(entry.unit||unit)}]:rewards;
+        const tunedSource=customized?applyQuestTuning({id,exerciseId:id,unit:shownUnit,target:shownTarget,tiers:entry.tiers||[]},state.questTuning,today):null;
+        const shownTiers=tunedSource?.tiers?.length?tunedSource.tiers:null;
+        const shownRewards=customized&&!shownTiers?[{stat:entry.stat||"Force",xp:(Number(entry.xpPer)||0)+"/"+(entry.unit||unit)}]:rewards;
         const rewardNodes=[];
-        (shownRewards||[]).forEach((r,i)=>{
-          rewardNodes.push(h(Reward,{key:"reward"+i,stat:r.stat,xp:r.xp}));
-        });
+        if(shownTiers){
+          shownTiers.forEach((t,index)=>rewardNodes.push(h("div",{key:"tier"+index,style:"margin-top:3px;font-size:10px;font-family:Orbitron,sans-serif;color:var(--tx)"},
+            "Palier "+(index+1)+" : "+fmtNum(t.at)+" "+unitPlural(shownUnit,t.at)+" · ",
+            h(Reward,{stat:t.stat||entry.stat||"Force",xp:t.xp}),
+            t.xp2&&t.stat2?h(Reward,{stat:t.stat2,xp:t.xp2}):null
+          )));
+        }else{
+          (shownRewards||[]).forEach((r,i)=>rewardNodes.push(h(Reward,{key:"reward"+i,stat:r.stat,xp:r.xp})));
+        }
         return h("div",{style:subStyle},
           h("div",{style:"display:flex;align-items:center;gap:8px"},
             h(UiIcon,{iconKey:"exercise."+iconKey,fallback:icon,slotSize:18,glyphSize:14}),
@@ -6161,7 +6170,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
     }
 
     function renderRequiredCodex(){
-      const rotatingIds=new Set(["push","negative_pullups","abs","squats","calves","stomach_vacuum"]);
+      const rotatingIds=new Set(["push","negative_pullups","abs","squats","calves","stomach_vacuum","wall_sit"]);
       const staticRequired=objs.filter(o=>o.daily&&!o.optional&&!rotatingIds.has(o.id)).map(o=>codexCatalogQuest(o,"daily"));
       const groups=STATS.map(stat=>({stat,list:[]}));
       staticRequired.forEach(item=>{

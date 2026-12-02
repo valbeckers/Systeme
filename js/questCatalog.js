@@ -56,7 +56,7 @@ const snapshot=storedState();
 const loaded=cleanQuestCatalog(snapshot.questCatalog);
 const day=(()=>{const d=new Date();if(d.getHours()<5)d.setDate(d.getDate()-1);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");})();
 const active=Object.values(loaded).filter(q=>q.from<=day&&!(snapshot.activeDungeon?.id===q.id||snapshot.suspendedDungeon?.dungeon?.id===q.id)&&!(snapshot.activeBreach?.id===q.id&&!snapshot.activeBreach?.completedAt)&&!(snapshot.specialQuests||[]).some(s=>s.id===q.id&&!s.completedAt));
-const ROTATION_IDS=new Set(["pushups","dips","pullups","australian_pullups","crunches","leg_raises","plank","side_plank","lunges"]);
+const ROTATION_IDS=new Set(["pushups","dips","pullups","australian_pullups","crunches","leg_raises","plank","side_plank","lunges","wall_sit"]);
 export function activeCatalogEntry(id){return active.find(q=>q.id===id)||null;}
 
 function catalogObject(q){

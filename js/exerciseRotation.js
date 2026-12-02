@@ -1,5 +1,5 @@
-import { statLevelTier, legRaiseTargetForForceLevel, getStatLevelTarget, pullupTargetForRank } from "./progression.js?v=20261202-daily-force-milestones-v1";
-import { applyRotationCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-daily-force-milestones-v1";
+import { statLevelTier, legRaiseTargetForForceLevel, getStatLevelTarget, pullupTargetForRank } from "./progression.js?v=20261125-wall-sit-daily-v1";
+import { applyRotationCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 
 export const EXERCISE_ROTATIONS = {
   push:[
@@ -83,13 +83,9 @@ export function ensureExerciseRotationForDay(state,day){
   for(const [family,allOptions] of Object.entries(EXERCISE_ROTATIONS)){
     const options=availableRotationOptions(allOptions);
     if(!options.length)continue;
-    const manuallySelectedWallSit=family==="legs"&&current[family]==="wall_sit"&&(state.manualDailyQuestIdsByDay?.[day]||[]).includes("squats");
-    if(options.some(o=>o.id===current[family])&&(!(family==="legs"&&current[family]==="wall_sit")||manuallySelectedWallSit)) continue;
+    if(options.some(o=>o.id===current[family])) continue;
     const last=previousRotationChoice(history,day,family);
-    // Wall-sit reste sélectionnable manuellement, mais ne doit jamais être tiré automatiquement.
-    const automaticOptions=options.filter(option=>!(family==="legs"&&option.id==="wall_sit"));
-    const enabledOptions=automaticOptions.filter(option=>enabled[family].includes(option.id));
-    const picked=weightedExercisePick(enabledOptions.length?enabledOptions:automaticOptions,last);
+    const picked=weightedExercisePick(options.filter(option=>enabled[family].includes(option.id)),last);
     current[family]=picked&&picked.id;
     changed=true;
   }
@@ -112,42 +108,6 @@ export function cleanExerciseRotationByDay(raw){
   });
   return out;
 }
-const DAILY_FORCE_MILESTONES={
-  pushups:[75,150],
-  dips:[75,150],
-  pullups:[13,25],
-  negative_pullups:[20,40],
-  australian_pullups:[38,75],
-  crunches:[125,250],
-  leg_raises:[50,100],
-  plank:[3,5],
-  side_plank:[125,250],
-  stomach_vacuum:[14,25],
-  squats:[38,75],
-  calves:[125,250],
-  lunges:[125,250],
-  wall_sit:[3,5],
-};
-function applyDailyForceMilestones(obj){
-  const id=obj?.exerciseId;
-  const thresholds=DAILY_FORCE_MILESTONES[id];
-  if(!thresholds)return obj;
-  const [first,second]=thresholds;
-  return {
-    ...obj,
-    target:second,
-    validateAt:second,
-    customTarget:true,
-    stat:"Force",
-    stat2:null,
-    xpPer2:null,
-    tiers:[
-      {at:first,xp:250,stat:"Force"},
-      {at:second,xp:250,stat:"Force"}
-    ]
-  };
-}
-
 export function rotatedQuestObjects(baseObjs,rotation,stats,totalXp,rankIdx=0,prestige=0){
   const force=Math.max(1,Number((stats||{}).Force)||1);
   const tier=statLevelTier(force);
@@ -177,5 +137,5 @@ export function rotatedQuestObjects(baseObjs,rotation,stats,totalXp,rankIdx=0,pr
       return {...obj,name:"Jambes - Squats",icon:legs.icon,exerciseId:legs.id,exerciseIcon:legs.icon,rotationExercise:legs.label,target:getStatLevelTarget("squats",stats),unit:"rep",xpPer:3,stat2:"Agilite",xpPer2:3};
     }
     return obj;
-  }).map(applyRotationCatalog).map(applyDailyForceMilestones);
+  }).map(applyRotationCatalog);
 }

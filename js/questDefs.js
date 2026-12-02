@@ -3,7 +3,7 @@
 // bonus et urgentes, ainsi que les libellés de leurs niveaux de rareté.
 // Il ne dépend ni de Preact, ni de l’état de l’application, ni du stockage local.
 
-import { mergeQuestCatalog, mergeUrgentCatalog } from "./questCatalog.js?v=20261017-editor-v1";
+import { mergeQuestCatalog, mergeUrgentCatalog } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 const BASE_DEFS = [
   // ─── SANTÉ ────────────────────────────────────────────────────────────
   {id:"water",  name:"Hydratation",     unit:"verre", xpPer:15,  daily:true, weekly:false,optional:false,stat:"Sante",         icon:"\uD83D\uDCA7",               base:10, baseHistory:[{until:"2026-04-29",base:8}]},

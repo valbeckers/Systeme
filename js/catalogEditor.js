@@ -123,7 +123,7 @@ export function CatalogEditor({row,catalog,tuning,externalError,onClose,onSave})
           h("div",null,preview.target+" "+preview.unit),
           h("div",null,preview.binary?"Validation simple":"Progression"+(preview.tiers?.length?" · "+preview.tiers.length+" paliers":"")),
           !preview.tiers?.length&&h("div",null,preview.xpPer+" XP · "+STAT_LABEL[preview.stat]+(preview.stat2?" + "+preview.xpPer2+" XP · "+STAT_LABEL[preview.stat2]:"")),
-          preview.tiers?.map((tier,i)=>h("div",{key:i},"Palier "+(i+1)+" : "+tier.at+" "+preview.unit+" → "+tier.xp+" XP"+(tier.xp2?" + "+tier.xp2+" XP "+STAT_LABEL[tier.stat2]:""))),
+          preview.tiers?.map((tier,i)=>h("div",{key:i},"Palier "+(i+1)+" : "+tier.at+" "+preview.unit+(Number(tier.at)>1&&!/[sx]$/.test(preview.unit)?"s":"")+" · "+tier.xp+" XP · "+STAT_LABEL[tier.stat]+(tier.xp2?" + "+tier.xp2+" XP · "+STAT_LABEL[tier.stat2]:""))),
           preview.kind!=="dungeon"&&h("div",null,"Famille : "+(preview.family===undefined?"Automatique":preview.family?FAMILY[preview.family]:"Aucune")),
           preview.kind==="weekly"&&h("div",null,"Bonus à l’objectif : "+preview.completionBonusXp+" XP · dépassement : "+preview.overGoalXpPer+" XP/"+preview.unit),
           preview.kind==="dungeon"&&h("div",null,preview.rooms.length+" salles"),
