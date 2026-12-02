@@ -2523,7 +2523,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
                   if(tier.xp3 && tier.stat3){
                     rewardText += tier.xp3===tier.xp ? " + "+thirdStat : " + "+tier.xp3+" XP · "+thirdStat;
                   }
-                  return h("div",{key:i,style:"opacity:"+(d>=tier.at?"1":"0.6")+";white-space:nowrap"},(d>=tier.at?"\u2713 ":"")+rewardText);
+                  const threshold=fmtNum(tier.at)+" "+unitPlural(obj.unit,tier.at);\n                  return h("div",{key:i,style:"opacity:"+(d>=tier.at?"1":"0.6")+";white-space:nowrap"},"Palier "+(i+1)+" : "+threshold+" · "+rewardText);
                 }),
                 obj.overGoalXpPer&&h("div",{style:"opacity:"+(d>(obj.target||obj.base||0)?"1":"0.6")+";white-space:nowrap"},"+"+obj.overGoalXpPer+" XP/"+obj.unit+" au-delà")
               )
