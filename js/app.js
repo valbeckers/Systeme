@@ -1,6 +1,6 @@
 import { ensureDailyBonusDraw } from "./bonusDraw.js?v=20261127-wall-sit-codex-v1";
 import { RANKS, RANK_STAT_REQUIREMENTS, STATS, STAT_COLOR, STAT_LBL } from "./config.js";
-import { DEFS, SP, SQ_TIER_COLOR, SQ_TIER_LABEL } from "./questDefs.js?v=20261125-stomach-vacuum-abs-move-v1";
+import { DEFS, SP, SQ_TIER_COLOR, SQ_TIER_LABEL } from "./questDefs.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import { BONUS_QUESTS, BONUS_QUEST_BY_ID, BONUS_QUEST_GOAL } from "./bonusQuestDefs.js?v=20261127-wall-sit-codex-v1";
 import { pickRandomSq, appendUrgentQuestDrawLog } from "./urgentQuestEngine.js?v=20261108-german-bonus-editable-v2";
 import {
@@ -102,10 +102,10 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261127-wall-sit-codex-v1";
+} from "./exerciseRotation.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261108-german-bonus-editable-v2";
-import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261127-wall-sit-codex-v1";
-import { CatalogEditor } from "./catalogEditor.js?v=20261017-rank-settings-v1";
+import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
+import { CatalogEditor } from "./catalogEditor.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import {
   questRecordUnit,
   recordRotationIdForDay,
@@ -828,7 +828,7 @@ function App(){
   const nextRank = getNext(rank.id);
   const ri       = RANKS.findIndex(r=>r.id===rank.id);
   const prestige = state.prestige||0;
-  const baseObjs = state.objectives||DEFS;
+  const baseObjs = (state.objectives||DEFS).filter(q=>q.id!=="wall_sit");
   const todayExerciseRotation=(state.exerciseRotationByDay||{})[today]||{};
   const objs = rotatedQuestObjects(baseObjs,todayExerciseRotation,state.stats,state.totalXp,ri,prestige)
     .map(obj=>applyQuestTuning(obj,state.questTuning,today));
@@ -2523,7 +2523,8 @@ function isUncappedProfessionalWeeklyQuest(obj){
                   if(tier.xp3 && tier.stat3){
                     rewardText += tier.xp3===tier.xp ? " + "+thirdStat : " + "+tier.xp3+" XP · "+thirdStat;
                   }
-                  return h("div",{key:i,style:"opacity:"+(d>=tier.at?"1":"0.6")+";white-space:nowrap"},(d>=tier.at?"\u2713 ":"")+rewardText);
+                  const threshold=fmtNum(tier.at)+" "+formatQuestTierUnit(obj.unit,tier.at);
+                  return h("div",{key:i,style:"opacity:"+(d>=tier.at?"1":"0.6")+";white-space:nowrap"},"Palier "+(i+1)+" : "+threshold+" · "+rewardText);
                 }),
                 obj.overGoalXpPer&&h("div",{style:"opacity:"+(d>(obj.target||obj.base||0)?"1":"0.6")+";white-space:nowrap"},"+"+obj.overGoalXpPer+" XP/"+obj.unit+" au-delà")
               )
@@ -2597,85 +2598,15 @@ function isUncappedProfessionalWeeklyQuest(obj){
       })(),
       (()=>{
         if(isCapped)return null;
-        // Repas sans stimulation : un seul bouton +1 repas
-        if(obj.id==="sp_mealnostim"){
-          const isMax = d >= (obj.target||2);
-          if(isMax) return null;
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            h("button",{
-              onClick:e=>{inputs.current[obj.id]="1";validate(obj,e);},
-              style:"flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:1px;transition:all .2s"
-            },"+1 repas")
-          );
-        }
-        // Quête avec tiers (ex: protein x/2) : bouton unique +1 unité
-        if(obj.tiers && obj.tiers.length>0){
-          const isMax = !obj.overGoalXpPer && d >= (obj.target||obj.tiers[obj.tiers.length-1].at);
-          if(isMax) return null;
-          const isLhh = obj.id==="lhh_contacts" || obj.id==="lhh_actions";
-          const unitSing = obj.unit;
-          const unitPlur = ({contact:"contacts",action:"actions"}[obj.unit]||obj.unit);
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            (obj.quickAmounts||(isLhh?[1,10]:[1])).map(n=>h("button",{
-              key:n,onClick:e=>{inputs.current[obj.id]=String(n);validate(obj,e);},
-              style:"flex:1;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:.7px;white-space:nowrap"
-            },"+"+n+" "+(n===1?unitSing:unitPlur)))
-          );
-        }
-        const BONUS_QUICK_AMOUNTS={
-          bonus_shadow_boxing:[1,5,10],
-          bonus_coherence:[1,5,10],
-          bonus_silent:[1,5,10],
-          bonus_martial_flow:[1,5,10],
-          bonus_animal_flow:[1,5,10],
-          bonus_memory:[1,5,10],
-          bonus_sun:[1,5,10],
-          bonus_pullups:[1,5,10],
-          bonus_negative_pullups:[1,10],
-          bonus_australian_pullups:[1,10],
-          weekly_pro_meetings:[1],
-          weekly_pro_actions:[1,10],
-          weekly_pro_anticipation:[1],
-          bonus_jumping_jacks:[50,100],
-          bonus_dead_hang:[1,5],
-          bonus_wall_sit:[1,5]
-        };
-        const bonusQuickAmounts=obj.quickAmounts||BONUS_QUICK_AMOUNTS[obj.id];
-        if(bonusQuickAmounts){
-          const quickUnit=amount=>({rep:"reps",action:"actions"}[obj.unit]&&amount>1?{rep:"reps",action:"actions"}[obj.unit]:obj.unit);
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            bonusQuickAmounts.map(amount=>h("button",{
-              key:amount,
-              onClick:e=>{inputs.current[obj.id]=String(amount);validate(obj,e);},
-              style:"flex:1;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:.7px;transition:all .2s;white-space:nowrap"
-            },"+"+amount+" "+quickUnit(amount)))
-          );
-        }
-        const QUICK_IDS=["sleep","push","abs","squats","negative_pullups","calves","reading","flex","balance","grips","med","water","mob","stomach_vacuum"];
-        const unitLabel={sleep:"h",push:obj.unit,abs:obj.unit,squats:obj.unit,negative_pullups:"rep",calves:obj.unit,reading:"min",flex:"min",balance:"min",grips:"min",med:"min",water:"verre",mob:"min"};
-        const unitLabelPlural={sleep:"h",push:obj.unit==="rep"?"reps":obj.unit,abs:obj.unit==="rep"?"reps":obj.unit,squats:obj.unit==="rep"?"reps":obj.unit,negative_pullups:"reps",calves:"reps",reading:"min",flex:"min",balance:"min",grips:"min",med:"min",water:"verres",mob:"min",stomach_vacuum:"reps",abs:obj.exerciseId==="stomach_vacuum"?"reps":undefined};
-        if(QUICK_IDS.includes(obj.id)){
-          const lbl=unitLabel[obj.id]||obj.unit;
-          const lblPl=unitLabelPlural[obj.id]||obj.unit;
-          const isWater=obj.id==="water";
-          const isSleep=obj.id==="sleep";
-        const quickAmount=isSleep?8:10;
-        const quickAmounts=obj.quickAmounts||[1,...(!isWater&&obj.name!=="Abdos - Gainage"?[quickAmount]:[])];
-          return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
-            quickAmounts.map(n=>h("button",{
-              key:n,onClick:e=>{inputs.current[obj.id]=String(n);validate(obj,e);},
-              style:"flex:1;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:.7px;white-space:nowrap"
-            },"+"+n+" "+(n===1?lbl:lblPl)))
-          );
-        }
-        return h("div",{class:"qinrow"},
-          h("input",{class:"qin",type:"text",inputMode:"decimal",placeholder:"+ "+obj.unit,id:"qi_"+obj.id,onInput:ev=>{inputs.current[obj.id]=ev.target.value;}}),
-          h("button",{class:"qbtn",onClick:e=>{
-            const el=document.getElementById("qi_"+obj.id);
-            if(el)inputs.current[obj.id]=el.value;
-            validate(obj,e);
-            if(el)el.value="";
-          }},"+XP")
+        // Toutes les quêtes numériques utilisent les mêmes incréments rapides.
+        // La validation existante continue d'appliquer les plafonds et les paliers.
+        const quickAmounts=[1,5,10];
+        return h("div",{style:"display:flex;gap:8px;margin-top:8px"},
+          quickAmounts.map(amount=>h("button",{
+            key:"quick_"+amount,
+            onClick:e=>{inputs.current[obj.id]=String(amount);validate(obj,e);},
+            style:"flex:1;min-width:0;padding:10px 4px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.7);font-family:Orbitron,sans-serif;font-size:11px;cursor:pointer;letter-spacing:1px;transition:all .2s;white-space:nowrap"
+          },"+"+amount))
         );
       })()
     );
@@ -2820,13 +2751,34 @@ function isUncappedProfessionalWeeklyQuest(obj){
     return fmtNum(perUnit)+" XP/"+unit+" · "+label;
   }
 
+  function formatQuestTierUnit(unit, value){
+    if(!unit) return "";
+    if(value<=1) return unit;
+    return ({rep:"reps",page:"pages",verre:"verres",km:"km",min:"min",jour:"jours",nuit:"nuits",repas:"repas",contact:"contacts",action:"actions"}[unit] || unit);
+  }
+
   function sqRewardLines(sq){
     if(sq?.tiers && sq.tiers.length>0){
       return sq.tiers.map((tier,i)=>({
         key:"tier_"+i,
         at:tier.at,
-        text:rewardLineText(tier)
+        text:"Palier "+(i+1)+" : "+fmtNum(tier.at)+" "+formatQuestTierUnit(sq.unit,tier.at)+" · "+rewardLineText(tier)
       }));
+    }
+    // Les quêtes quotidiennes actives peuvent être stockées sous forme xp/xp2
+    // sans leur tableau tiers. On reconstruit alors les seuils connus du catalogue.
+    const knownTierOne={
+      pushups:75,dips:75,pullups:13,negative_pullups:20,australian_pullups:38,
+      crunches:125,leg_raises:50,plank:3,side_plank:125,stomach_vacuum:14,
+      squats:38,calves:125,lunges:125,wall_sit:3
+    };
+    const firstAt=knownTierOne[sq?.id];
+    if(firstAt && sq?.xp2 && sq?.stat2){
+      const stat=sq.stat||sqMainStat(sq);
+      return [
+        {key:"tier_1",at:firstAt,text:"Palier 1 : "+fmtNum(firstAt)+" "+formatQuestTierUnit(sq.unit,firstAt)+" · "+fmtNum(sq.xp)+" XP · "+(STAT_LBL[stat]||stat)},
+        {key:"tier_2",at:Number(sq.target)||0,text:"Palier 2 : "+fmtNum(sq.target)+" "+formatQuestTierUnit(sq.unit,sq.target)+" · "+fmtNum(sq.xp2)+" XP · "+(STAT_LBL[sq.stat2]||sq.stat2)}
+      ];
     }
     return [
       sq?.xp ? {key:"xp1", text:questRewardText(sq.xp,sq.stat||sqMainStat(sq),sq.binary,sq.target,sq.unit)} : null,
@@ -4721,7 +4673,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
     if(!showSet)return null;
     const ordered=[...sortStat(reqDailyObjs),...sortStat(objs.filter(o=>o.weekly))];
     const nextDay=addDaysStr(today,1);
-    const rotatingSourceIds=new Set(["push","negative_pullups","abs","squats","stomach_vacuum"]);
+    const rotatingSourceIds=new Set(["push","negative_pullups","abs","squats","stomach_vacuum","wall_sit"]);
     const dailyGoalRows=[
       {label:"Quêtes journalières",items:DEFS.filter(q=>q.daily&&!q.optional&&!rotatingSourceIds.has(q.id)).map(q=>({
         id:q.id,label:q.name,kind:"daily",
@@ -5874,8 +5826,9 @@ function isUncappedProfessionalWeeklyQuest(obj){
         return h("div",null,item.tiers.map((t,index)=>{
           const ps=[h(StatPill,{stat:t.stat,xp:t.xp,showPlus})];
           if(t.xp2&&t.stat2) ps.push(h(StatPill,{stat:t.stat2,xp:t.xp2,showPlus}));
+          const threshold=fmtNum(t.at)+" "+unitPlural(item.unit,t.at);
           return h("div",{key:t.at,style:"margin-top:3px"},
-            h("span",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:#fff"},"Palier "+(index+1)+" : "),
+            h("span",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:#fff"},"Palier "+(index+1)+" : "+threshold+" · "),
             ...ps
           );
         }));
@@ -5911,11 +5864,19 @@ function isUncappedProfessionalWeeklyQuest(obj){
         const shownName=customized?(entry.name||name):name;
         const shownTarget=customized?(Number(entry.target)||target):target;
         const shownUnit=customized?(entry.unit||unit):unit;
-        const shownRewards=customized?[{stat:entry.stat||"Force",xp:(Number(entry.xpPer)||0)+"/"+(entry.unit||unit)}]:rewards;
+        const tunedSource=customized?applyQuestTuning({id,exerciseId:id,unit:shownUnit,target:shownTarget,tiers:entry.tiers||[]},state.questTuning,today):null;
+        const shownTiers=tunedSource?.tiers?.length?tunedSource.tiers:null;
+        const shownRewards=customized&&!shownTiers?[{stat:entry.stat||"Force",xp:(Number(entry.xpPer)||0)+"/"+(entry.unit||unit)}]:rewards;
         const rewardNodes=[];
-        (shownRewards||[]).forEach((r,i)=>{
-          rewardNodes.push(h(Reward,{key:"reward"+i,stat:r.stat,xp:r.xp}));
-        });
+        if(shownTiers){
+          shownTiers.forEach((t,index)=>rewardNodes.push(h("div",{key:"tier"+index,style:"margin-top:3px;font-size:10px;font-family:Orbitron,sans-serif;color:var(--tx)"},
+            "Palier "+(index+1)+" : "+fmtNum(t.at)+" "+unitPlural(shownUnit,t.at)+" · ",
+            h(Reward,{stat:t.stat||entry.stat||"Force",xp:t.xp}),
+            t.xp2&&t.stat2?h(Reward,{stat:t.stat2,xp:t.xp2}):null
+          )));
+        }else{
+          (shownRewards||[]).forEach((r,i)=>rewardNodes.push(h(Reward,{key:"reward"+i,stat:r.stat,xp:r.xp})));
+        }
         return h("div",{style:subStyle},
           h("div",{style:"display:flex;align-items:center;gap:8px"},
             h(UiIcon,{iconKey:"exercise."+iconKey,fallback:icon,slotSize:18,glyphSize:14}),
@@ -6161,7 +6122,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
     }
 
     function renderRequiredCodex(){
-      const rotatingIds=new Set(["push","negative_pullups","abs","squats","calves","stomach_vacuum"]);
+      const rotatingIds=new Set(["push","negative_pullups","abs","squats","calves","stomach_vacuum","wall_sit"]);
       const staticRequired=objs.filter(o=>o.daily&&!o.optional&&!rotatingIds.has(o.id)).map(o=>codexCatalogQuest(o,"daily"));
       const groups=STATS.map(stat=>({stat,list:[]}));
       staticRequired.forEach(item=>{
