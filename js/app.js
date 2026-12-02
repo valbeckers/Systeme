@@ -102,8 +102,8 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261127-wall-sit-codex-v1";
-import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261108-german-bonus-editable-v2";
+} from "./exerciseRotation.js?v=20261202-daily-force-milestones-v1";
+import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261202-daily-force-milestones-v1";
 import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261127-wall-sit-codex-v1";
 import { CatalogEditor } from "./catalogEditor.js?v=20261017-rank-settings-v1";
 import {

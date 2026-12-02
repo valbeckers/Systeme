@@ -1,9 +1,9 @@
-import { EXERCISE_ROTATIONS } from "./exerciseRotation.js?v=20261108-german-bonus-guaranteed-v1";
-import { DEFS, SP } from "./questDefs.js?v=20261108-german-bonus-guaranteed-v1";
-import { BONUS_QUESTS } from "./bonusQuestDefs.js?v=20261108-german-bonus-guaranteed-v1";
-import { DUNGEONS } from "./dungeonDefs.js?v=20261108-german-bonus-guaranteed-v1";
-import { BREACH_POOL } from "./breachDefs.js?v=20261108-german-bonus-guaranteed-v1";
-import { storedQuestCatalog } from "./questCatalog.js?v=20261108-german-bonus-guaranteed-v1";
+import { EXERCISE_ROTATIONS } from "./exerciseRotation.js?v=20261202-daily-force-milestones-v1";
+import { DEFS, SP } from "./questDefs.js?v=20261202-daily-force-milestones-v1";
+import { BONUS_QUESTS } from "./bonusQuestDefs.js?v=20261202-daily-force-milestones-v1";
+import { DUNGEONS } from "./dungeonDefs.js?v=20261202-daily-force-milestones-v1";
+import { BREACH_POOL } from "./breachDefs.js?v=20261202-daily-force-milestones-v1";
+import { storedQuestCatalog } from "./questCatalog.js?v=20261202-daily-force-milestones-v1";
 
 const TUNABLE_IDS=new Set([
   ...DEFS.filter(q=>q.daily&&!q.optional||q.weekly).map(q=>q.id),
@@ -13,6 +13,13 @@ const TUNABLE_IDS=new Set([
   ...DUNGEONS.map(q=>q.id),...BREACH_POOL.map(q=>q.id),...Object.keys(storedQuestCatalog())
 ]);
 const REWARD_KEYS=new Set(["xpPer","xpPer2","xpPer3","binaryXp","xp","xp2","xp3"]);
+const DAILY_FORCE_MILESTONES={
+  pushups:[75,150],dips:[75,150],pullups:[13,25],negative_pullups:[20,40],
+  australian_pullups:[38,75],crunches:[125,250],leg_raises:[50,100],
+  plank:[3,5],side_plank:[125,250],stomach_vacuum:[14,25],
+  squats:[38,75],calves:[125,250],lunges:[125,250],wall_sit:[3,5]
+};
+
 
 function cleanRewards(raw){
   if(!raw||typeof raw!=="object")return null;
@@ -74,18 +81,30 @@ export function applyQuestTuning(obj,tuning,day){
     ...(revision.buttons?{quickAmounts:revision.buttons}:{ })
   };
   const rewards=revision.rewards;
-  if(!rewards)return configured;
-  for(const key of REWARD_KEYS){
-    if(rewards[key]!=null)configured[key]=rewards[key];
+  if(rewards){
+    for(const key of REWARD_KEYS){
+      if(rewards[key]!=null)configured[key]=rewards[key];
+    }
+    if(Array.isArray(obj.tiers)&&Array.isArray(rewards.tiers)){
+      configured.tiers=obj.tiers.map((tier,index)=>({...tier,...rewards.tiers[index]}));
+      configured.xp=configured.tiers.reduce((sum,t)=>sum+(Number(t.xp)||0),0);
+      if(configured.tiers.some(t=>t.xp2))configured.xp2=configured.tiers.reduce((sum,t)=>sum+(Number(t.xp2)||0),0);
+    }else if(obj.id.startsWith("sp_")&&!obj.binary&&rewards.xpPer!=null){
+      configured.xp=rewards.xpPer*(Number(configured.target)||1);
+      if(rewards.xpPer2!=null)configured.xp2=rewards.xpPer2*(Number(configured.target)||1);
+      if(rewards.xpPer3!=null)configured.xp3=rewards.xpPer3*(Number(configured.target)||1);
+    }
   }
-  if(Array.isArray(obj.tiers)&&Array.isArray(rewards.tiers)){
-    configured.tiers=obj.tiers.map((tier,index)=>({...tier,...rewards.tiers[index]}));
-    configured.xp=configured.tiers.reduce((sum,t)=>sum+(Number(t.xp)||0),0);
-    if(configured.tiers.some(t=>t.xp2))configured.xp2=configured.tiers.reduce((sum,t)=>sum+(Number(t.xp2)||0),0);
-  }else if(obj.id.startsWith("sp_")&&!obj.binary&&rewards.xpPer!=null){
-    configured.xp=rewards.xpPer*(Number(configured.target)||1);
-    if(rewards.xpPer2!=null)configured.xp2=rewards.xpPer2*(Number(configured.target)||1);
-    if(rewards.xpPer3!=null)configured.xp3=rewards.xpPer3*(Number(configured.target)||1);
+  const exerciseId=obj.exerciseId||obj.id;
+  const milestones=DAILY_FORCE_MILESTONES[exerciseId];
+  if(milestones){
+    configured.target=milestones[1];
+    configured.validateAt=milestones[1];
+    configured.customTarget=true;
+    configured.stat="Force";
+    configured.stat2=null;
+    configured.xpPer2=null;
+    configured.tiers=milestones.map(at=>({at,xp:250,stat:"Force"}));
   }
   return configured;
 }
