@@ -2751,12 +2751,17 @@ function isUncappedProfessionalWeeklyQuest(obj){
   }
 
   function sqRewardLines(sq){
-    const tierUnit = unitPlural(sq?.unit, 1);
+    // Helper local : unitPlural est défini dans Codex() et n'est pas accessible ici.
+    const formatTierUnit = (unit, value) => {
+      if(!unit) return "";
+      if(value<=1) return unit;
+      return ({rep:"reps",page:"pages",verre:"verres",km:"km",min:"min",jour:"jours",nuit:"nuits",repas:"repas",contact:"contacts",action:"actions"}[unit] || unit);
+    };
     if(sq?.tiers && sq.tiers.length>0){
       return sq.tiers.map((tier,i)=>({
         key:"tier_"+i,
         at:tier.at,
-        text:"Palier "+(i+1)+" : "+fmtNum(tier.at)+" "+unitPlural(sq.unit,tier.at)+" · "+rewardLineText(tier)
+        text:"Palier "+(i+1)+" : "+fmtNum(tier.at)+" "+formatTierUnit(sq.unit,tier.at)+" · "+rewardLineText(tier)
       }));
     }
     // Les quêtes quotidiennes actives peuvent être stockées sous forme xp/xp2
@@ -2770,8 +2775,8 @@ function isUncappedProfessionalWeeklyQuest(obj){
     if(firstAt && sq?.xp2 && sq?.stat2){
       const stat=sq.stat||sqMainStat(sq);
       return [
-        {key:"tier_1",at:firstAt,text:"Palier 1 : "+fmtNum(firstAt)+" "+unitPlural(sq.unit,firstAt)+" · "+fmtNum(sq.xp)+" XP · "+(STAT_LBL[stat]||stat)},
-        {key:"tier_2",at:Number(sq.target)||0,text:"Palier 2 : "+fmtNum(sq.target)+" "+unitPlural(sq.unit,sq.target)+" · "+fmtNum(sq.xp2)+" XP · "+(STAT_LBL[sq.stat2]||sq.stat2)}
+        {key:"tier_1",at:firstAt,text:"Palier 1 : "+fmtNum(firstAt)+" "+formatTierUnit(sq.unit,firstAt)+" · "+fmtNum(sq.xp)+" XP · "+(STAT_LBL[stat]||stat)},
+        {key:"tier_2",at:Number(sq.target)||0,text:"Palier 2 : "+fmtNum(sq.target)+" "+formatTierUnit(sq.unit,sq.target)+" · "+fmtNum(sq.xp2)+" XP · "+(STAT_LBL[sq.stat2]||sq.stat2)}
       ];
     }
     return [
