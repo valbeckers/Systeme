@@ -2510,8 +2510,13 @@ function isUncappedProfessionalWeeklyQuest(obj){
           questTitle,
         ),
         h("div",{style:"font-size:9px;color:var(--td);font-family:Orbitron,sans-serif;letter-spacing:0.5px;text-align:right;white-space:nowrap;flex-shrink:0;line-height:1.25;align-self:flex-start;padding-top:0"},
-          obj.tiers
+          (obj.tiers && obj.tiers.length===1)
             ?h(Fragment,null,
+                h("div",{style:"white-space:nowrap"},fmtNum(obj.tiers[0].xp)+" XP · "+(STAT_LBL[obj.tiers[0].stat]||obj.tiers[0].stat)),
+                obj.overGoalXpPer&&h("div",{style:"opacity:"+(d>(obj.target||obj.base||0)?"1":"0.6")+";white-space:nowrap"},"+"+obj.overGoalXpPer+" XP/"+obj.unit+" au-delà")
+              )
+            :obj.tiers && obj.tiers.length>1
+              ?h(Fragment,null,
                 ...obj.tiers.map((tier,i)=>{
                   const primaryStat = STAT_LBL[tier.stat]||tier.stat;
                   const secondaryStat = tier.stat2 ? (STAT_LBL[tier.stat2]||tier.stat2) : null;
