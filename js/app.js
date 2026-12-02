@@ -2751,12 +2751,28 @@ function isUncappedProfessionalWeeklyQuest(obj){
   }
 
   function sqRewardLines(sq){
+    const tierUnit = unitPlural(sq?.unit, 1);
     if(sq?.tiers && sq.tiers.length>0){
       return sq.tiers.map((tier,i)=>({
         key:"tier_"+i,
         at:tier.at,
-        text:rewardLineText(tier)
+        text:"Palier "+(i+1)+" : "+fmtNum(tier.at)+" "+unitPlural(sq.unit,tier.at)+" · "+rewardLineText(tier)
       }));
+    }
+    // Les quêtes quotidiennes actives peuvent être stockées sous forme xp/xp2
+    // sans leur tableau tiers. On reconstruit alors les seuils connus du catalogue.
+    const knownTierOne={
+      pushups:75,dips:75,pullups:13,negative_pullups:20,australian_pullups:38,
+      crunches:125,leg_raises:50,plank:3,side_plank:125,stomach_vacuum:14,
+      squats:38,calves:125,lunges:125,wall_sit:3
+    };
+    const firstAt=knownTierOne[sq?.id];
+    if(firstAt && sq?.xp2 && sq?.stat2){
+      const stat=sq.stat||sqMainStat(sq);
+      return [
+        {key:"tier_1",at:firstAt,text:"Palier 1 : "+fmtNum(firstAt)+" "+unitPlural(sq.unit,firstAt)+" · "+fmtNum(sq.xp)+" XP · "+(STAT_LBL[stat]||stat)},
+        {key:"tier_2",at:Number(sq.target)||0,text:"Palier 2 : "+fmtNum(sq.target)+" "+unitPlural(sq.unit,sq.target)+" · "+fmtNum(sq.xp2)+" XP · "+(STAT_LBL[sq.stat2]||sq.stat2)}
+      ];
     }
     return [
       sq?.xp ? {key:"xp1", text:questRewardText(sq.xp,sq.stat||sqMainStat(sq),sq.binary,sq.target,sq.unit)} : null,
