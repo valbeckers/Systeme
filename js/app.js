@@ -3829,6 +3829,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
   // ─── ONGLET QUETES ────────────────────────────────────────────────────
 
   const MANUAL_DAILY_FAMILIES=[
+    {questId:"push",family:"push",label:"Pecs & Triceps",iconKey:"pushups",icon:"💪🏼"},
     {questId:"negative_pullups",family:"back",label:"Dos & Biceps",iconKey:"negative_pullups"},
     {questId:"abs",family:"abs",label:"Abdos",iconKey:"abs"},
     {questId:"squats",family:"legs",label:"Jambes",iconKey:"squats"}
