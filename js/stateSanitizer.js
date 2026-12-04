@@ -229,7 +229,7 @@ function cleanEnduranceChoiceByDay(obj){
 }
 
 function cleanManualDailyQuestIdsByDay(obj,dailyLog){
-  const allowed=new Set(["negative_pullups","abs","squats"]);
+  const allowed=new Set(["push","negative_pullups","abs","squats"]);
   const out={};
   Object.entries(obj||{}).forEach(([day,ids])=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Array.isArray(ids))return;

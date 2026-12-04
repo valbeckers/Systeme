@@ -67,7 +67,7 @@ import {
   calcQuestTotalXp
 } from "./xp.js?v=20260811-linear-xp-v1";
 import { StatsTab } from "./statsView.js?v=20261026-radar-instant-v2";
-import { HistoryTab } from "./historyView.js?v=20261123-history-jump-current-v1";
+import { HistoryTab } from "./historyView.js?v=20261204-single-family-daily-draw-v1";
 import { regressionPenaltyForWeek, weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
 import { INJURY_ZONES, injuryForDay, isInjuredQuest, injuryDaysRemaining } from "./injuryEngine.js?v=20261017-editor-v1";
 import {
@@ -91,7 +91,7 @@ import {
 } from "./itemImages.js?v=20260910-dimensional-anchor-image-v2";
 import { UiIcon } from "./uiIcons.js?v=20261125-stomach-vacuum-abs-move-v1";
 import { saveStoredState } from "./storage.js";
-import { cleanSystemState, exportSystemState } from "./stateSanitizer.js?v=20261123-manual-daily-activation-v1";
+import { cleanSystemState, exportSystemState } from "./stateSanitizer.js?v=20261204-single-family-daily-draw-v1";
 import { buildInitialState, migrateGripsToMin } from "./stateBootstrap.js?v=20261123-manual-daily-activation-v1";
 import {
   EXERCISE_ROTATIONS,
@@ -102,7 +102,7 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261202-tier-labels-wall-sit-rotation-v1";
+} from "./exerciseRotation.js?v=20261204-single-family-daily-draw-v1";
 import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261108-german-bonus-editable-v2";
 import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import { CatalogEditor } from "./catalogEditor.js?v=20261202-tier-labels-wall-sit-rotation-v1";
@@ -817,7 +817,7 @@ function App(){
 
   useEffect(()=>{
     const row=(state.exerciseRotationByDay||{})[today]||{};
-    const complete=["back","abs","legs"].includes(row.body)&&Object.entries(EXERCISE_ROTATIONS).every(([family,options])=>options.some(o=>o.id===row[family]));
+    const complete=["push","back","abs","legs"].includes(row.body)&&Object.entries(EXERCISE_ROTATIONS).every(([family,options])=>options.some(o=>o.id===row[family]));
     if(complete) return;
     setState(s=>ensureExerciseRotationForDay(s,today));
   },[today,state.exerciseRotationByDay]);
@@ -1073,15 +1073,15 @@ function App(){
 
   // 7. Quetes journalieres obligatoires toutes faites ?
   const activeMuscleBody=(state.exerciseRotationByDay||{})[today]?.body;
-  const muscleQuestId=activeMuscleBody==="back"?"negative_pullups":activeMuscleBody==="abs"?"abs":activeMuscleBody==="legs"?"squats":null;
+  const muscleQuestId=activeMuscleBody==="push"?"push":activeMuscleBody==="back"?"negative_pullups":activeMuscleBody==="abs"?"abs":activeMuscleBody==="legs"?"squats":null;
   const manualDailyIdsForToday=new Set((state.manualDailyQuestIdsByDay||{})[today]||[]);
-  const reqDailyObjs  = objs.filter(o=>!o.optional&&o.daily&&o.id!=="stomach_vacuum"&&(dailyEligibleForDay(state,today,o.id)||manualDailyIdsForToday.has(o.id))&&!isInjuredQuest(state,today,o.id)&&(!["negative_pullups","abs","squats"].includes(o.id)||o.id===muscleQuestId||manualDailyIdsForToday.has(o.id)));
+  const reqDailyObjs  = objs.filter(o=>!o.optional&&o.daily&&o.id!=="stomach_vacuum"&&(dailyEligibleForDay(state,today,o.id)||manualDailyIdsForToday.has(o.id))&&!isInjuredQuest(state,today,o.id)&&(!["push","negative_pullups","abs","squats"].includes(o.id)||o.id===muscleQuestId||manualDailyIdsForToday.has(o.id)));
   // Quêtes actives pour un jour donné (exclut les quêtes ajoutées après ce jour)
   const activeOn = (day) => {
     const body=(state.exerciseRotationByDay||{})[day]?.body;
-    const selected=body==="back"?"negative_pullups":body==="abs"?"abs":body==="legs"?"squats":null;
+    const selected=body==="push"?"push":body==="back"?"negative_pullups":body==="abs"?"abs":body==="legs"?"squats":null;
     const manuallyActivated=new Set((state.manualDailyQuestIdsByDay||{})[day]||[]);
-    return objs.filter(o=>!o.optional&&o.daily&&(!o.startDate||o.startDate<=day)&&!(o.id==="stomach_vacuum"&&day>="2026-11-07")&&(dailyEligibleForDay(state,day,o.id)||manuallyActivated.has(o.id))&&!isInjuredQuest(state,day,o.id)&&(!["negative_pullups","abs","squats"].includes(o.id)||!selected||o.id===selected||manuallyActivated.has(o.id)));
+    return objs.filter(o=>!o.optional&&o.daily&&(!o.startDate||o.startDate<=day)&&!(o.id==="stomach_vacuum"&&day>="2026-11-07")&&(dailyEligibleForDay(state,day,o.id)||manuallyActivated.has(o.id))&&!isInjuredQuest(state,day,o.id)&&(!["push","negative_pullups","abs","squats"].includes(o.id)||!selected||o.id===selected||manuallyActivated.has(o.id)));
   };
   // Variante et objectif réellement applicables pour un jour donné.
   const questForDay = (obj,day) => {

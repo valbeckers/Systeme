@@ -72,11 +72,11 @@ export function ensureExerciseRotationForDay(state,day){
   const current={...(history[day]||{})};
   const enabled=cleanExerciseRotationEnabled(state.exerciseRotationEnabled);
   let changed=!history[day];
-  // Un seul groupe musculaire parmi Dos, Abdos et Jambes est retenu chaque jour.
-  if(!["back","abs","legs"].includes(current.body)){
+  // Une seule famille musculaire parmi Pecs & Triceps, Dos, Abdos et Jambes est retenue chaque jour.
+  if(!["push","back","abs","legs"].includes(current.body)){
     const previousDays=Object.keys(history).filter(d=>d<day).sort().reverse();
-    const previousBody=previousDays.map(d=>history[d]?.body).find(v=>["back","abs","legs"].includes(v));
-    const bodyPick=weightedExercisePick(["back","abs","legs"].map(id=>({id})),previousBody);
+    const previousBody=previousDays.map(d=>history[d]?.body).find(v=>["push","back","abs","legs"].includes(v));
+    const bodyPick=weightedExercisePick(["push","back","abs","legs"].map(id=>({id})),previousBody);
     current.body=bodyPick?.id||"back";
     changed=true;
   }
@@ -103,7 +103,7 @@ export function cleanExerciseRotationByDay(raw){
     });
     // Migration d'une ancienne variante supprimée.
     if(row.abs==="reverse_plank" && !clean.abs) clean.abs="plank";
-    if(["back","abs","legs"].includes(row.body)) clean.body=row.body;
+    if(["push","back","abs","legs"].includes(row.body)) clean.body=row.body;
     if(Object.keys(clean).length) out[day]=clean;
   });
   return out;

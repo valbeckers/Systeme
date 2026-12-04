@@ -205,10 +205,10 @@ export function HistoryTab({
     // Les familles Dos, Abdos et Jambes sont tirées via la rotation quotidienne.
     // La famille non retenue ce jour-là n'était pas à faire : elle reçoit un cercle gris.
     const manuallyActivated=new Set((state.manualDailyQuestIdsByDay||{})[day]||[]).has(obj.id);
-    const bodyByQuest={negative_pullups:"back",abs:"abs",squats:"legs"};
+    const bodyByQuest={push:"push",negative_pullups:"back",abs:"abs",squats:"legs"};
     const bodyFamily=bodyByQuest[obj.id];
     const rotation=(state.exerciseRotationByDay||{})[day];
-    if(!manuallyActivated&&bodyFamily&&["back","abs","legs"].includes(rotation?.body)&&rotation.body!==bodyFamily)
+    if(!manuallyActivated&&bodyFamily&&["push","back","abs","legs"].includes(rotation?.body)&&rotation.body!==bodyFamily)
       return {txt:"⭘",color:"#4065e7",opacity:1};
     if(!manuallyActivated&&obj.daily&&!obj.optional&&!dailyEligibleForDay(state,day,obj.id))
       return {txt:"⭘",color:"#4065e7",opacity:1};
