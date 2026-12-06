@@ -5,10 +5,10 @@ import { DUNGEONS } from "./dungeonDefs.js?v=20261017-editor-v1";
 import { todayStr, next7AM } from "./dayCycle.js";
 import { getLvl } from "./xp.js";
 import { normalizeActiveBreach } from "./breachEngine.js?v=20261017-editor-v1";
-import { cleanExerciseRotationByDay, cleanExerciseRotationEnabled } from "./exerciseRotation.js?v=20261108-german-bonus-guaranteed-v1";
+import { cleanExerciseRotationByDay, cleanExerciseRotationEnabled } from "./exerciseRotation.js?v=20261206-four-families-daily-v1";
 import { cleanInjuryPeriods } from "./injuryEngine.js?v=20261017-editor-v1";
-import { cleanQuestTuning, applyQuestTuning } from "./questTuning.js?v=20261108-german-bonus-guaranteed-v1";
-import { cleanDrawPreferences, cleanDrawSnapshots } from "./drawPreferences.js?v=20261108-german-bonus-guaranteed-v1";
+import { cleanQuestTuning, applyQuestTuning } from "./questTuning.js?v=20261206-four-families-daily-v1";
+import { cleanDrawPreferences, cleanDrawSnapshots } from "./drawPreferences.js?v=20261206-four-families-daily-v1";
 import { cleanQuestCatalog } from "./questCatalog.js?v=20261017-editor-v1";
 
 function migrateMergedEspritState(state){
