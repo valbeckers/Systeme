@@ -4,7 +4,7 @@ import { BREACH_POOL } from "./breachDefs.js?v=20261017-editor-v1";
 import { storedQuestCatalog } from "./questCatalog.js?v=20261017-editor-v1";
 
 export const DRAW_POOLS={
-  daily:DEFS.filter(q=>q.daily&&!q.optional&&!["push","negative_pullups","abs","squats"].includes(q.id)).map(q=>({id:q.id,label:q.name})),
+  daily:DEFS.filter(q=>q.daily&&!q.optional).map(q=>({id:q.id,label:q.name})),
   urgent:Object.values(SP).flat().map(q=>({id:q.id,label:q.name})),
   dungeon:DUNGEONS.map(q=>({id:q.id,label:q.title})),
   breach:BREACH_POOL.map(q=>({id:q.id,label:q.name}))
@@ -36,7 +36,7 @@ export function snapshotDrawPools(state,day){
 export function dailyEligibleForDay(state,day,id){
   const row=state.dailyDrawByDay?.[day];
   // Ces quêtes sont fixes et ne peuvent pas être retirées par les préférences de tirage.
-  if(["water","sleep","push","negative_pullups","abs","squats"].includes(id)) return true;
+  if(["water","sleep","push"].includes(id)) return true;
   return !Array.isArray(row)||row.includes(id);
 }
 

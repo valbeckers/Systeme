@@ -1,9 +1,9 @@
-import { EXERCISE_ROTATIONS, EXERCISE_DAILY_SETTINGS } from "./exerciseRotation.js?v=20261206-four-families-daily-v1";
-import { DEFS, SP } from "./questDefs.js?v=20261206-four-families-daily-v1";
-import { BONUS_QUESTS } from "./bonusQuestDefs.js?v=20261206-four-families-daily-v1";
-import { DUNGEONS } from "./dungeonDefs.js?v=20261206-four-families-daily-v1";
-import { BREACH_POOL } from "./breachDefs.js?v=20261206-four-families-daily-v1";
-import { storedQuestCatalog } from "./questCatalog.js?v=20261206-four-families-daily-v1";
+import { EXERCISE_ROTATIONS } from "./exerciseRotation.js?v=20261202-daily-force-milestones-v1";
+import { DEFS, SP } from "./questDefs.js?v=20261202-daily-force-milestones-v1";
+import { BONUS_QUESTS } from "./bonusQuestDefs.js?v=20261202-daily-force-milestones-v1";
+import { DUNGEONS } from "./dungeonDefs.js?v=20261202-daily-force-milestones-v1";
+import { BREACH_POOL } from "./breachDefs.js?v=20261202-daily-force-milestones-v1";
+import { storedQuestCatalog } from "./questCatalog.js?v=20261202-daily-force-milestones-v1";
 
 const TUNABLE_IDS=new Set([
   ...DEFS.filter(q=>q.daily&&!q.optional||q.weekly).map(q=>q.id),
@@ -13,12 +13,13 @@ const TUNABLE_IDS=new Set([
   ...DUNGEONS.map(q=>q.id),...BREACH_POOL.map(q=>q.id),...Object.keys(storedQuestCatalog())
 ]);
 const REWARD_KEYS=new Set(["xpPer","xpPer2","xpPer3","binaryXp","xp","xp2","xp3"]);
-const LEGACY_DAILY_FORCE_MILESTONES={
+const DAILY_FORCE_MILESTONES={
   pushups:[75,150],dips:[75,150],pullups:[13,25],negative_pullups:[20,40],
   australian_pullups:[38,75],crunches:[125,250],leg_raises:[50,100],
   plank:[3,5],side_plank:[125,250],stomach_vacuum:[14,25],
   squats:[38,75],calves:[125,250],lunges:[125,250],wall_sit:[3,5]
 };
+
 
 function cleanRewards(raw){
   if(!raw||typeof raw!=="object")return null;
@@ -95,21 +96,8 @@ export function applyQuestTuning(obj,tuning,day){
     }
   }
   const exerciseId=obj.exerciseId||obj.id;
-  const exerciseSettings=EXERCISE_DAILY_SETTINGS[exerciseId];
-  if(exerciseSettings && day>="2026-12-06"){
-    configured.target=exerciseSettings.target;
-    configured.validateAt=exerciseSettings.target;
-    configured.customTarget=true;
-    configured.base=undefined;
-    configured.unit=exerciseSettings.unit;
-    configured.xpPer=exerciseSettings.xpPer;
-    configured.stat="Force";
-    configured.stat2=null;
-    configured.xpPer2=null;
-    configured.tiers=undefined;
-    configured.bonusTarget=exerciseSettings.bonusTarget;
-  }else if(LEGACY_DAILY_FORCE_MILESTONES[exerciseId]){
-    const milestones=LEGACY_DAILY_FORCE_MILESTONES[exerciseId];
+  const milestones=DAILY_FORCE_MILESTONES[exerciseId];
+  if(milestones){
     configured.target=milestones[1];
     configured.validateAt=milestones[1];
     configured.customTarget=true;

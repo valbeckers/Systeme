@@ -8,11 +8,11 @@ import {
   isExerciseFamilyQuestId,
   exerciseFamilyLabel,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261206-four-families-daily-v1";
+} from "./exerciseRotation.js?v=20261017-editor-v1";
 import { RECORD_EXERCISE_DEFS, recordExerciseValueForDay } from "./records.js?v=20261017-editor-v1";
 import { UiIcon } from "./uiIcons.js?v=20261108-german-bonus-guaranteed-v1";
 import { weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
-import { dailyEligibleForDay } from "./drawPreferences.js?v=20261206-four-families-daily-v1";
+import { dailyEligibleForDay } from "./drawPreferences.js?v=20261108-german-bonus-guaranteed-v1";
 
 const { h, Fragment } = window.preact;
 const { useRef, useState } = window.preactHooks;
@@ -202,11 +202,13 @@ export function HistoryTab({
   }
   function dayMarkFor(obj,day){
     if(obj.startDate&&day<obj.startDate) return {txt:"·",color:"var(--td)",opacity:.45};
+    // Les familles Dos, Abdos et Jambes sont tirées via la rotation quotidienne.
+    // La famille non retenue ce jour-là n'était pas à faire : elle reçoit un cercle gris.
     const manuallyActivated=new Set((state.manualDailyQuestIdsByDay||{})[day]||[]).has(obj.id);
-    const legacyBody=(state.exerciseRotationByDay||{})[day]?.body;
-    const legacySelected=legacyBody==="back"?"negative_pullups":legacyBody==="abs"?"abs":legacyBody==="legs"?"squats":null;
-    const legacyBodyByQuest={negative_pullups:"back",abs:"abs",squats:"legs"};
-    if(day<"2026-12-06"&&!manuallyActivated&&legacyBodyByQuest[obj.id]&&legacySelected&&legacyBodyByQuest[obj.id]!==legacySelected)
+    const bodyByQuest={push:"push",negative_pullups:"back",abs:"abs",squats:"legs"};
+    const bodyFamily=bodyByQuest[obj.id];
+    const rotation=(state.exerciseRotationByDay||{})[day];
+    if(!manuallyActivated&&bodyFamily&&["push","back","abs","legs"].includes(rotation?.body)&&rotation.body!==bodyFamily)
       return {txt:"⭘",color:"#4065e7",opacity:1};
     if(!manuallyActivated&&obj.daily&&!obj.optional&&!dailyEligibleForDay(state,day,obj.id))
       return {txt:"⭘",color:"#4065e7",opacity:1};
@@ -220,13 +222,12 @@ export function HistoryTab({
     const validationTarget=obj.optional?Math.ceil(target*0.5):target;
     const previouslyValidated=day<today&&!!obj.daily&&!obj.optional&&hasValidatedDailyCompletion(state,day);
     const manuallyActivatedIds=new Set((state.manualDailyQuestIdsByDay||{})[day]||[]);
-    const legacyBody=(state.exerciseRotationByDay||{})[day]?.body;
-    const legacySelected=legacyBody==="back"?"negative_pullups":legacyBody==="abs"?"abs":legacyBody==="legs"?"squats":null;
-    const legacyBodyByQuest={negative_pullups:"back",abs:"abs",squats:"legs"};
+    const selectedBody=(state.exerciseRotationByDay||{})[day]?.body;
+    const bodyByQuestId={negative_pullups:"back",abs:"abs",squats:"legs"};
     const requiredForDay=objs
       .filter(item=>item.daily&&!item.optional&&(!item.startDate||item.startDate<=day)&&
         (manuallyActivatedIds.has(item.id)||dailyEligibleForDay(state,day,item.id))&&
-        (day>="2026-12-06"||!legacyBodyByQuest[item.id]||!legacySelected||legacyBodyByQuest[item.id]===legacySelected||manuallyActivatedIds.has(item.id)))
+        (!bodyByQuestId[item.id]||bodyByQuestId[item.id]===selectedBody||manuallyActivatedIds.has(item.id)))
       .map(item=>dailyQuestForHistoryDay(item,day));
     const legacyDebtQuestId=inferLegacyResolvedDebtQuestId(
       state,
