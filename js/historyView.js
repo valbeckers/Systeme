@@ -8,7 +8,7 @@ import {
   isExerciseFamilyQuestId,
   exerciseFamilyLabel,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261206-four-families-bonus100-v1";
+} from "./exerciseRotation.js?v=20261207-wall-sit-chair-v1";
 import { RECORD_EXERCISE_DEFS, recordExerciseValueForDay } from "./records.js?v=20261017-editor-v1";
 import { UiIcon } from "./uiIcons.js?v=20261108-german-bonus-guaranteed-v1";
 import { weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";

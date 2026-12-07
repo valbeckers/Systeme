@@ -1,4 +1,4 @@
-import { EXERCISE_ROTATIONS, EXERCISE_DAILY_SETTINGS } from "./exerciseRotation.js?v=20261206-four-families-bonus100-v1";
+import { EXERCISE_ROTATIONS, EXERCISE_DAILY_SETTINGS } from "./exerciseRotation.js?v=20261207-wall-sit-chair-v1";
 import { DEFS, SP } from "./questDefs.js?v=20261202-daily-force-milestones-v1";
 import { BONUS_QUESTS } from "./bonusQuestDefs.js?v=20261202-daily-force-milestones-v1";
 import { DUNGEONS } from "./dungeonDefs.js?v=20261202-daily-force-milestones-v1";

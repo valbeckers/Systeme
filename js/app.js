@@ -103,7 +103,7 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261206-four-families-bonus100-v1";
+} from "./exerciseRotation.js?v=20261207-wall-sit-chair-v1";
 import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261206-four-families-bonus100-v1";
 import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import { CatalogEditor } from "./catalogEditor.js?v=20261202-tier-labels-wall-sit-rotation-v1";
@@ -674,9 +674,6 @@ function App(){
   const [floats,setFloats] = useState([]);
   const [showSet,setShowSet]       = useState(false);
   const [bonusPickerOpen,setBonusPickerOpen] = useState(false);
-  const [manualDailyPickerOpen,setManualDailyPickerOpen] = useState(false);
-  const [manualDailyFamilyChoice,setManualDailyFamilyChoice] = useState(null);
-  const [manualDailyDraftQuestId,setManualDailyDraftQuestId] = useState(null);
   const [xpTodayOpen,setXpTodayOpen] = useState(false);
   const [weeklySummaryUp,setWeeklySummaryUp] = useState(null);
   const [confirmReset,setConfirmReset] = useState(false);
@@ -1073,10 +1070,9 @@ function App(){
     .sort((a,b)=>b.xp-a.xp);
 
   // 7. Quetes journalieres obligatoires toutes faites ?
-  const manualDailyIdsForToday=new Set((state.manualDailyQuestIdsByDay||{})[today]||[]);
   const muscleFamilyIds=["push","negative_pullups","abs","squats"];
   const reqDailyObjs=objs.filter(o=>!o.optional&&o.daily&&o.id!=="stomach_vacuum"&&
-    (muscleFamilyIds.includes(o.id)||dailyEligibleForDay(state,today,o.id)||manualDailyIdsForToday.has(o.id))&&
+    (muscleFamilyIds.includes(o.id)||dailyEligibleForDay(state,today,o.id))&&
     !isInjuredQuest(state,today,o.id));
   // Depuis le 6 décembre 2026, les quatre familles sont obligatoires chaque jour.
   // Avant cette date, on conserve la famille réellement tirée pour l'historique.
@@ -3836,108 +3832,6 @@ function isUncappedProfessionalWeeklyQuest(obj){
 
   // ─── ONGLET QUETES ────────────────────────────────────────────────────
 
-  const MANUAL_DAILY_FAMILIES=[
-    {questId:"push",family:"push",label:"Pecs & Triceps",iconKey:"pushups",icon:"💪🏼"},
-    {questId:"negative_pullups",family:"back",label:"Dos & Biceps",iconKey:"negative_pullups"},
-    {questId:"abs",family:"abs",label:"Abdos",iconKey:"abs"},
-    {questId:"squats",family:"legs",label:"Jambes",iconKey:"squats"}
-  ];
-  const manualDailyIdsToday=new Set((state.manualDailyQuestIdsByDay||{})[today]||[]);
-  function selectManualDailyQuest(item,option){
-    if(!item||!option)return;
-    const active=manualDailyIdsToday.has(item.questId);
-    const progress=Number(tLog[item.questId])||0;
-    if(active&&progress>0)return;
-    setManualDailyDraftQuestId(option.id===manualDailyDraftQuestId?null:option.id);
-  }
-
-  function validateManualDailyQuest(){
-    const item=manualDailyFamilyChoice;
-    if(!item)return;
-    const currentActive=manualDailyIdsToday.has(item.questId);
-    const progress=Number(tLog[item.questId])||0;
-    if(currentActive&&progress>0){
-      setManualDailyFamilyChoice(null);setManualDailyPickerOpen(true);return;
-    }
-    setState(s=>{
-      const byDay={...(s.manualDailyQuestIdsByDay||{})};
-      let ids=[...(byDay[today]||[])];
-      const rotationByDay={...(s.exerciseRotationByDay||{})};
-      const familyRotation={...(rotationByDay[today]||{})};
-      if(manualDailyDraftQuestId){
-        if(!ids.includes(item.questId))ids.push(item.questId);
-        familyRotation[item.family]=manualDailyDraftQuestId;
-      }else{
-        ids=ids.filter(id=>id!==item.questId);
-        delete familyRotation[item.family];
-      }
-      byDay[today]=ids;
-      rotationByDay[today]=familyRotation;
-      return {...s,manualDailyQuestIdsByDay:byDay,exerciseRotationByDay:rotationByDay,lastActiveDay:todayStr()};
-    });
-    setManualDailyDraftQuestId(null);
-    setManualDailyFamilyChoice(null);
-    setManualDailyPickerOpen(false);
-  }
-
-  function ManualDailyQuestPicker(){
-    if(!manualDailyPickerOpen&&!manualDailyFamilyChoice)return null;
-    const body=(state.exerciseRotationByDay||{})[today]?.body;
-    const familyChoices=MANUAL_DAILY_FAMILIES.filter(item=>item.family!==body);
-    const chosen=manualDailyFamilyChoice;
-    const chosenOptions=chosen?(()=>{
-      const all=availableRotationOptions(EXERCISE_ROTATIONS[chosen.family]||[]);
-      const enabledIds=state.exerciseRotationEnabled&&state.exerciseRotationEnabled[chosen.family];
-      const enabled=Array.isArray(enabledIds)?all.filter(option=>enabledIds.includes(option.id)):all;
-      return enabled.length?enabled:all;
-    })():[];
-    const currentActive=!!chosen&&manualDailyIdsToday.has(chosen.questId);
-    const questProgress=chosen?(Number(tLog[chosen.questId])||0):0;
-    const locked=currentActive&&questProgress>0;
-    return h("div",{class:"modal-ov",onClick:e=>{if(e.target===e.currentTarget){setManualDailyFamilyChoice(null);setManualDailyDraftQuestId(null);setManualDailyPickerOpen(false)}}},
-      h("div",{class:"modal",style:"max-width:440px;width:calc(100% - 24px);max-height:88vh;overflow:auto"},
-        h("div",{style:"display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px"},
-          h("div",{class:"mtitle",style:"margin:0"},chosen?"CHOISIR UNE QUÊTE":"FAMILLES DE QUÊTES"),
-          h("button",{onClick:()=>{setManualDailyFamilyChoice(null);setManualDailyDraftQuestId(null);setManualDailyPickerOpen(false)},style:"border:0;background:transparent;color:#fff;font-size:22px"},"×")
-        ),
-        chosen
-          ? h(Fragment,null,
-              h("button",{onClick:()=>{setManualDailyFamilyChoice(null);setManualDailyDraftQuestId(null);setManualDailyPickerOpen(true)},style:"border:0;background:transparent;color:var(--td);font-size:11px;padding:4px 0 12px"},"← Retour aux familles de quêtes"),
-              h("div",{style:"font-size:12px;font-weight:800;color:var(--tx);margin-bottom:12px"},chosen.label),
-              chosenOptions.map(option=>{
-                const active=manualDailyDraftQuestId===option.id;
-                return h("button",{key:option.id,onClick:()=>selectManualDailyQuest(chosen,option),disabled:locked,
-                  style:"width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:11px;margin-bottom:7px;border-radius:9px;border:1px solid "+(active?"#4065e7":"rgba(255,255,255,.09)")+";background:"+(active?"rgba(64,101,231,.12)":"rgba(255,255,255,.025)")+";color:var(--tx);opacity:"+(locked?.65:1)+";cursor:"+(locked?"not-allowed":"pointer")},
-                  QuestIcon(option.iconKey||option.id,option.icon,16),
-                  h("span",{style:"flex:1;min-width:0;font-size:12px;font-weight:700"},option.label),
-                  h("span",{style:"color:"+(active?"#4065e7":"var(--td)")+";font-size:15px"},active?"✓":locked?"🔒":"○")
-                );
-              }),
-              locked&&h("div",{style:"font-size:10px;color:var(--td);margin-top:4px"},"Cette quête a déjà été commencée aujourd’hui : le choix est verrouillé."),
-              h("button",{class:"mbtn mprim",style:"width:100%;margin-top:8px",onClick:validateManualDailyQuest},"VALIDER")
-            )
-          : h(Fragment,null,
-              familyChoices.map(item=>{
-                const active=manualDailyIdsToday.has(item.questId);
-                const progress=Number(tLog[item.questId])||0;
-                const locked=active&&progress>0;
-                const obj=objs.find(q=>q.id===item.questId);
-                return h("button",{key:item.family,onClick:()=>{
-                    const current=(state.exerciseRotationByDay||{})[today]?.[item.family];
-                    setManualDailyDraftQuestId(active?current||null:null);
-                    setManualDailyFamilyChoice(item);setManualDailyPickerOpen(false);
-                  },disabled:locked,
-                  style:"width:100%;display:flex;align-items:center;gap:9px;text-align:left;padding:10px;margin-bottom:7px;border-radius:9px;border:1px solid "+(active?"#4065e7":"rgba(255,255,255,.09)")+";background:"+(active?"rgba(64,101,231,.12)":"rgba(255,255,255,.025)")+";color:var(--tx);opacity:"+(locked?.8:1)+";cursor:"+(locked?"not-allowed":"pointer")},
-                  QuestIcon(obj?.iconKey||item.iconKey,obj?.icon,16),
-                  h("span",{style:"flex:1;min-width:0;font-size:12px;font-weight:700"},item.label),
-                  h("span",{style:"color:"+(active?"#4065e7":"var(--td)")+";font-size:15px"},locked?"🔒":active?"✓":"+")
-                );
-              })
-            )
-      )
-    );
-  }
-
   function BonusQuestPicker(){
     if(!bonusPickerOpen)return null;
     const selected=((state.selectedBonusQuestIdsByDay&&state.selectedBonusQuestIdsByDay[today])||[]).filter(id=>!!BONUS_QUEST_BY_ID[id]);
@@ -4032,8 +3926,6 @@ function isUncappedProfessionalWeeklyQuest(obj){
       h("div",{class:"card"},
         h(SectionHeader,{title:"Quêtes journalières",done:reqDone,total:reqTotal}),
         req.map(o=>h(QI,{key:o.id,obj:o})),
-        h("button",{class:"mbtn mprim",style:"width:100%;margin-top:12px",onClick:()=>setManualDailyPickerOpen(true)},"Activer d’autres quêtes journalières"),
-        h(ManualDailyQuestPicker,null)
       ),
       wkq.length>0&&h("div",{class:"card"},
         h(SectionHeader,{title:"Quêtes hebdomadaires",done:wkDone,total:wkTotal}),
@@ -5944,7 +5836,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
           h(Exercise,{id:"squats",iconKey:"squats",icon:"🦵🏻",name:"Squats",target:squatTarget,unit:"reps",rewards:[{stat:"Force",xp:"3/rep"},{stat:"Agilite",xp:"3/rep"}]}),
           h(Exercise,{id:"calves",iconKey:"calves",icon:"🦵🏻",name:"Mollets",target:calvesTarget,unit:"reps",rewards:[{stat:"Force",xp:"2/rep"},{stat:"Agilite",xp:"1/rep"}]}),
           h(Exercise,{id:"lunges",iconKey:"lunges",icon:"🦵🏻",name:"Fentes",target:pushTarget,unit:"reps",rewards:[{stat:"Force",xp:"3/rep"}]}),
-          h(Exercise,{id:"wall_sit",iconKey:"squats",icon:"🦵🏻",name:"Wall-sit",target:5,unit:"min",rewards:[{stat:"Force",xp:"100/min"}]})
+          h(Exercise,{id:"wall_sit",iconKey:"squats",icon:"🪑",name:"Wall-sit",target:5,unit:"min",rewards:[{stat:"Force",xp:"100/min"}]})
         )
       );
     }

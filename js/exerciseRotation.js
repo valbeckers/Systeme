@@ -22,7 +22,7 @@ export const EXERCISE_ROTATIONS = {
     {id:"squats",label:"Squats",icon:"🦵🏻"},
     {id:"calves",label:"Mollets",icon:"🦵🏻"},
     {id:"lunges",label:"Fentes",icon:"🦵🏻"},
-    {id:"wall_sit",label:"Wall-sit",icon:"🦿"},
+    {id:"wall_sit",label:"Wall-sit",icon:"🪑"},
   ],
 };
 export const EXERCISE_DAILY_SETTINGS = {
