@@ -67,7 +67,7 @@ import {
   calcQuestTotalXp
 } from "./xp.js?v=20261206-four-families-bonus100-v1";
 import { StatsTab } from "./statsView.js?v=20261026-radar-instant-v2";
-import { HistoryTab } from "./historyView.js?v=20261206-four-families-bonus100-v1";
+import { HistoryTab } from "./historyView.js?v=20261207-monthly-stomach-vacuum-fix-v1";
 import { regressionPenaltyForWeek, weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
 import { INJURY_ZONES, injuryForDay, isInjuredQuest, injuryDaysRemaining } from "./injuryEngine.js?v=20261017-editor-v1";
 import {
@@ -89,7 +89,7 @@ import {
   NEW_ITEM_ICON_DATA,
   DEBT_ACKNOWLEDGEMENT_ICON_DATA
 } from "./itemImages.js?v=20260910-dimensional-anchor-image-v2";
-import { UiIcon } from "./uiIcons.js?v=20261207-codex-stomach-abs-icon-v1";
+import { UiIcon } from "./uiIcons.js?v=20261125-stomach-vacuum-abs-move-v1";
 import { saveStoredState } from "./storage.js";
 import { cleanSystemState, exportSystemState } from "./stateSanitizer.js?v=20261204-single-family-daily-draw-v1";
 import { buildInitialState, migrateGripsToMin } from "./stateBootstrap.js?v=20261123-manual-daily-activation-v1";
@@ -3674,7 +3674,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
             accent:completedSq.name||"Quête urgente",
             suffix:" a été complétée.",
             accentColor:STAT_COLOR[sqMainStat(completedSq)]||"#ef4444",
-            detail:null
+            detail:sqCooldownActive ? "Prochaine quête urgente disponible dans "+fmtCD(sqCooldownUntil-now) : null
           }
         : null,
       completedDungeonToday

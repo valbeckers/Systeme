@@ -138,7 +138,7 @@ export function HistoryTab({
   const chosenDay=selectedHistoryDay?.startsWith(monthKey+"-")
     ? selectedHistoryDay
     : monthKey+"-"+String(monthOff===0?Number(today.slice(8)):1).padStart(2,"0");
-  const monthlyQuests=[...sortStat(objs.filter(o=>o.daily&&!o.optional)),...objs.filter(o=>o.id==="run")];
+  const monthlyQuests=[...sortStat(objs.filter(o=>o.daily&&!o.optional&&o.id!=="stomach_vacuum")),...objs.filter(o=>o.id==="run")];
   const weighIns=[...(state.weightLog||[])].sort((a,b)=>a.recordedAt-b.recordedAt);
   // Huit semaines calendaires, du lundi au dimanche, décalées par pas de 7 jours.
   const currentWeightWeek=new Date();
