@@ -3674,7 +3674,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
             accent:completedSq.name||"Quête urgente",
             suffix:" a été complétée.",
             accentColor:STAT_COLOR[sqMainStat(completedSq)]||"#ef4444",
-            detail:sqCooldownActive ? "Prochaine quête urgente disponible dans "+fmtCD(sqCooldownUntil-now) : null
+            detail:null
           }
         : null,
       completedDungeonToday
