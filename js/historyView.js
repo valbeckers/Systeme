@@ -8,11 +8,11 @@ import {
   isExerciseFamilyQuestId,
   exerciseFamilyLabel,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261017-editor-v1";
+} from "./exerciseRotation.js?v=20261206-four-families-bonus100-v1";
 import { RECORD_EXERCISE_DEFS, recordExerciseValueForDay } from "./records.js?v=20261017-editor-v1";
 import { UiIcon } from "./uiIcons.js?v=20261108-german-bonus-guaranteed-v1";
 import { weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
-import { dailyEligibleForDay } from "./drawPreferences.js?v=20261108-german-bonus-guaranteed-v1";
+import { dailyEligibleForDay } from "./drawPreferences.js?v=20261206-four-families-bonus100-v1";
 
 const { h, Fragment } = window.preact;
 const { useRef, useState } = window.preactHooks;
@@ -208,7 +208,7 @@ export function HistoryTab({
     const bodyByQuest={push:"push",negative_pullups:"back",abs:"abs",squats:"legs"};
     const bodyFamily=bodyByQuest[obj.id];
     const rotation=(state.exerciseRotationByDay||{})[day];
-    if(!manuallyActivated&&bodyFamily&&["push","back","abs","legs"].includes(rotation?.body)&&rotation.body!==bodyFamily)
+    if(day<"2026-12-06"&&!manuallyActivated&&bodyFamily&&["push","back","abs","legs"].includes(rotation?.body)&&rotation.body!==bodyFamily)
       return {txt:"⭘",color:"#4065e7",opacity:1};
     if(!manuallyActivated&&obj.daily&&!obj.optional&&!dailyEligibleForDay(state,day,obj.id))
       return {txt:"⭘",color:"#4065e7",opacity:1};
@@ -227,7 +227,7 @@ export function HistoryTab({
     const requiredForDay=objs
       .filter(item=>item.daily&&!item.optional&&(!item.startDate||item.startDate<=day)&&
         (manuallyActivatedIds.has(item.id)||dailyEligibleForDay(state,day,item.id))&&
-        (!bodyByQuestId[item.id]||bodyByQuestId[item.id]===selectedBody||manuallyActivatedIds.has(item.id)))
+        (day>="2026-12-06"||!bodyByQuestId[item.id]||bodyByQuestId[item.id]===selectedBody||manuallyActivatedIds.has(item.id)))
       .map(item=>dailyQuestForHistoryDay(item,day));
     const legacyDebtQuestId=inferLegacyResolvedDebtQuestId(
       state,

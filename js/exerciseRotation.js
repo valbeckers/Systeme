@@ -25,6 +25,22 @@ export const EXERCISE_ROTATIONS = {
     {id:"wall_sit",label:"Wall-sit",icon:"🦿"},
   ],
 };
+export const EXERCISE_DAILY_SETTINGS = {
+  pushups:{target:40,bonusTarget:80,xpPer:5,unit:"rep"},
+  dips:{target:40,bonusTarget:80,xpPer:5,unit:"rep"},
+  pullups:{target:5,bonusTarget:10,xpPer:40,unit:"rep"},
+  negative_pullups:{target:10,bonusTarget:20,xpPer:20,unit:"rep"},
+  australian_pullups:{target:15,bonusTarget:30,xpPer:12.5,unit:"rep"},
+  crunches:{target:50,bonusTarget:100,xpPer:4,unit:"rep"},
+  leg_raises:{target:30,bonusTarget:60,xpPer:6.5,unit:"rep"},
+  plank:{target:2,bonusTarget:4,xpPer:100,unit:"min"},
+  side_plank:{target:40,bonusTarget:80,xpPer:5,unit:"rep"},
+  stomach_vacuum:{target:10,bonusTarget:20,xpPer:20,unit:"rep"},
+  squats:{target:20,bonusTarget:40,xpPer:10,unit:"rep"},
+  calves:{target:60,bonusTarget:120,xpPer:3,unit:"rep"},
+  lunges:{target:50,bonusTarget:100,xpPer:4,unit:"rep"},
+  wall_sit:{target:2,bonusTarget:4,xpPer:100,unit:"min"}
+};
 export const EXERCISE_FAMILY_LABELS={push:"Pecs & Triceps",negative_pullups:"Dos & Biceps",abs:"Abdos",squats:"Jambes"};
 export const EXERCISE_FAMILY_ICONS={push:"🦾",negative_pullups:"🦾",abs:"🧱",squats:"🦿"};
 export const LEGACY_EXERCISE_DEFAULTS={push:"pushups",back:"negative_pullups",abs:"crunches",legs:"squats"};
@@ -72,12 +88,9 @@ export function ensureExerciseRotationForDay(state,day){
   const current={...(history[day]||{})};
   const enabled=cleanExerciseRotationEnabled(state.exerciseRotationEnabled);
   let changed=!history[day];
-  // Une seule famille musculaire parmi Pecs & Triceps, Dos, Abdos et Jambes est retenue chaque jour.
-  if(!["push","back","abs","legs"].includes(current.body)){
-    const previousDays=Object.keys(history).filter(d=>d<day).sort().reverse();
-    const previousBody=previousDays.map(d=>history[d]?.body).find(v=>["push","back","abs","legs"].includes(v));
-    const bodyPick=weightedExercisePick(["push","back","abs","legs"].map(id=>({id})),previousBody);
-    current.body=bodyPick?.id||"back";
+  // Les quatre familles sont tirées chaque jour ; seule la variante de chaque famille est aléatoire.
+  if(day>="2026-12-06" && Object.prototype.hasOwnProperty.call(current,"body")){
+    delete current.body;
     changed=true;
   }
   for(const [family,allOptions] of Object.entries(EXERCISE_ROTATIONS)){
@@ -85,7 +98,8 @@ export function ensureExerciseRotationForDay(state,day){
     if(!options.length)continue;
     if(options.some(o=>o.id===current[family])) continue;
     const last=previousRotationChoice(history,day,family);
-    const picked=weightedExercisePick(options.filter(option=>enabled[family].includes(option.id)),last);
+    const eligible=options.filter(option=>enabled[family].includes(option.id));
+    const picked=weightedExercisePick(eligible.length?eligible:options,last);
     current[family]=picked&&picked.id;
     changed=true;
   }
@@ -137,5 +151,24 @@ export function rotatedQuestObjects(baseObjs,rotation,stats,totalXp,rankIdx=0,pr
       return {...obj,name:"Jambes - Squats",icon:legs.icon,exerciseId:legs.id,exerciseIcon:legs.icon,rotationExercise:legs.label,target:getStatLevelTarget("squats",stats),unit:"rep",xpPer:3,stat2:"Agilite",xpPer2:3};
     }
     return obj;
-  }).map(applyRotationCatalog);
+  }).map(applyRotationCatalog).map(obj=>{
+    const settings=EXERCISE_DAILY_SETTINGS[obj.exerciseId];
+    if(!settings)return obj;
+    return {
+      ...obj,
+      target:settings.target,
+      validateAt:settings.target,
+      customTarget:true,
+      unit:settings.unit,
+      xpPer:settings.xpPer,
+      stat:"Force",
+      stat2:null,
+      xpPer2:null,
+      stat3:null,
+      xpPer3:null,
+      tiers:undefined,
+      bonusTarget:settings.bonusTarget,
+      completionBonusXp:100
+    };
+  });
 }

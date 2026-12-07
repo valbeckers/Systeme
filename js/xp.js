@@ -77,5 +77,8 @@ export function calcQuestTotalXp(obj,total,baseOverride){
     else if(obj.xp3) sum+=Number(obj.xp3)||0;
     else sum+=primary;
   }
+  if(obj.bonusTarget&&obj.completionBonusXp&&Number(total)>=Number(obj.bonusTarget)){
+    sum+=Number(obj.completionBonusXp)||0;
+  }
   return sum;
 }

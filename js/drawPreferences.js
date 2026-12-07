@@ -36,7 +36,7 @@ export function snapshotDrawPools(state,day){
 export function dailyEligibleForDay(state,day,id){
   const row=state.dailyDrawByDay?.[day];
   // Ces quêtes sont fixes et ne peuvent pas être retirées par les préférences de tirage.
-  if(["water","sleep","push"].includes(id)) return true;
+  if(["water","sleep","push","negative_pullups","abs","squats"].includes(id)) return true;
   return !Array.isArray(row)||row.includes(id);
 }
 

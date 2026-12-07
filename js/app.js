@@ -25,7 +25,7 @@ import {
 } from "./dailyEngine.js?v=20261123-remove-momentum-v1";
 import { BREACH_POOL, BREACH_RUPTURE_BOSSES } from "./breachDefs.js?v=20261017-editor-v1";
 import { DUNGEONS } from "./dungeonDefs.js?v=20261017-editor-v1";
-import { DRAW_POOLS, cleanDrawPreferences, eligiblePool, snapshotDrawPools, dailyEligibleForDay } from "./drawPreferences.js?v=20261108-german-bonus-editable-v2";
+import { DRAW_POOLS, cleanDrawPreferences, eligiblePool, snapshotDrawPools, dailyEligibleForDay } from "./drawPreferences.js?v=20261206-four-families-bonus100-v1";
 import {
   dungeonRoomRewardPairs,
   dungeonRewardPairs,
@@ -65,9 +65,9 @@ import {
   getGlobalLevelInfo,
   calcXp,
   calcQuestTotalXp
-} from "./xp.js?v=20260811-linear-xp-v1";
+} from "./xp.js?v=20261206-four-families-bonus100-v1";
 import { StatsTab } from "./statsView.js?v=20261026-radar-instant-v2";
-import { HistoryTab } from "./historyView.js?v=20261204-single-family-daily-draw-v1";
+import { HistoryTab } from "./historyView.js?v=20261206-four-families-bonus100-v1";
 import { regressionPenaltyForWeek, weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
 import { INJURY_ZONES, injuryForDay, isInjuredQuest, injuryDaysRemaining } from "./injuryEngine.js?v=20261017-editor-v1";
 import {
@@ -95,6 +95,7 @@ import { cleanSystemState, exportSystemState } from "./stateSanitizer.js?v=20261
 import { buildInitialState, migrateGripsToMin } from "./stateBootstrap.js?v=20261123-manual-daily-activation-v1";
 import {
   EXERCISE_ROTATIONS,
+  EXERCISE_DAILY_SETTINGS,
   LEGACY_EXERCISE_DEFAULTS,
   isExerciseFamilyQuestId,
   exerciseFamilyLabel,
@@ -102,8 +103,8 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261204-single-family-daily-draw-v1";
-import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261108-german-bonus-editable-v2";
+} from "./exerciseRotation.js?v=20261206-four-families-bonus100-v1";
+import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261206-four-families-bonus100-v1";
 import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import { CatalogEditor } from "./catalogEditor.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import {
@@ -1072,16 +1073,22 @@ function App(){
     .sort((a,b)=>b.xp-a.xp);
 
   // 7. Quetes journalieres obligatoires toutes faites ?
-  const activeMuscleBody=(state.exerciseRotationByDay||{})[today]?.body;
-  const muscleQuestId=activeMuscleBody==="push"?"push":activeMuscleBody==="back"?"negative_pullups":activeMuscleBody==="abs"?"abs":activeMuscleBody==="legs"?"squats":null;
   const manualDailyIdsForToday=new Set((state.manualDailyQuestIdsByDay||{})[today]||[]);
-  const reqDailyObjs  = objs.filter(o=>!o.optional&&o.daily&&o.id!=="stomach_vacuum"&&(dailyEligibleForDay(state,today,o.id)||manualDailyIdsForToday.has(o.id))&&!isInjuredQuest(state,today,o.id)&&(!["push","negative_pullups","abs","squats"].includes(o.id)||o.id===muscleQuestId||manualDailyIdsForToday.has(o.id)));
-  // Quêtes actives pour un jour donné (exclut les quêtes ajoutées après ce jour)
-  const activeOn = (day) => {
+  const muscleFamilyIds=["push","negative_pullups","abs","squats"];
+  const reqDailyObjs=objs.filter(o=>!o.optional&&o.daily&&o.id!=="stomach_vacuum"&&
+    (muscleFamilyIds.includes(o.id)||dailyEligibleForDay(state,today,o.id)||manualDailyIdsForToday.has(o.id))&&
+    !isInjuredQuest(state,today,o.id));
+  // Depuis le 6 décembre 2026, les quatre familles sont obligatoires chaque jour.
+  // Avant cette date, on conserve la famille réellement tirée pour l'historique.
+  const activeOn=(day)=>{
     const body=(state.exerciseRotationByDay||{})[day]?.body;
     const selected=body==="push"?"push":body==="back"?"negative_pullups":body==="abs"?"abs":body==="legs"?"squats":null;
     const manuallyActivated=new Set((state.manualDailyQuestIdsByDay||{})[day]||[]);
-    return objs.filter(o=>!o.optional&&o.daily&&(!o.startDate||o.startDate<=day)&&!(o.id==="stomach_vacuum"&&day>="2026-11-07")&&(dailyEligibleForDay(state,day,o.id)||manuallyActivated.has(o.id))&&!isInjuredQuest(state,day,o.id)&&(!["push","negative_pullups","abs","squats"].includes(o.id)||!selected||o.id===selected||manuallyActivated.has(o.id)));
+    return objs.filter(o=>!o.optional&&o.daily&&(!o.startDate||o.startDate<=day)&&
+      !(o.id==="stomach_vacuum"&&day>="2026-11-07")&&
+      (day>="2026-12-06"||!muscleFamilyIds.includes(o.id)||!selected||o.id===selected||manuallyActivated.has(o.id))&&
+      (muscleFamilyIds.includes(o.id)||dailyEligibleForDay(state,day,o.id)||manuallyActivated.has(o.id))&&
+      !isInjuredQuest(state,day,o.id));
   };
   // Variante et objectif réellement applicables pour un jour donné.
   const questForDay = (obj,day) => {
@@ -1868,7 +1875,8 @@ function App(){
       xp=effectiveVal*obj.xpPer;
     }
     else{const nt=cur+val; if(cur>=b)xp=val*obj.xpPer; else if(nt<=b)xp=val*obj.xpPer; else xp=val*obj.xpPer;}
-    if(obj.completionBonusXp&&prev<b&&next>=b)xp+=Number(obj.completionBonusXp)||0;
+    const completionThreshold=Number(obj.bonusTarget)||b;
+    if(obj.completionBonusXp&&prev<completionThreshold&&next>=completionThreshold)xp+=Number(obj.completionBonusXp)||0;
     setState(s=>{
       let next2 = s;
       if(obj.weekly){
@@ -2538,7 +2546,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
               :obj.completionBonusXp
                 ?h(Fragment,null,
                     h("div",null,fmtFrNum(obj.xpPer)+" XP/"+obj.unit+" · "+(STAT_LBL[obj.stat]||obj.stat)),
-                    h("div",{style:"opacity:"+(d>=displayTarget?"1":"0.6")+";white-space:nowrap"},(d>=displayTarget?"✓ ":"")+"BONUS · "+obj.completionBonusXp+" XP · "+(STAT_LBL[obj.stat]||obj.stat))
+                    h("div",{style:"opacity:"+(d>=(obj.bonusTarget||displayTarget)?"1":"0.6")+";white-space:nowrap"},(d>=(obj.bonusTarget||displayTarget)?"✓ ":"")+"BONUS "+fmtNum(obj.bonusTarget||displayTarget)+" "+(obj.unit==="min"?"min":"reps")+" · +"+obj.completionBonusXp+" XP "+(STAT_LBL[obj.stat]||obj.stat))
                   )
               :obj.stat2
                 ?h(Fragment,null,
@@ -5867,22 +5875,22 @@ function isUncappedProfessionalWeeklyQuest(obj){
       function Exercise({id,iconKey,icon,name,target,unit,rewards,desc}){
         const entry=state.questCatalog&&state.questCatalog[id];
         const customized=entry&&entry.kind==="daily";
+        const settings=EXERCISE_DAILY_SETTINGS[id];
         const shownName=customized?(entry.name||name):name;
-        const shownTarget=customized?(Number(entry.target)||target):target;
-        const shownUnit=customized?(entry.unit||unit):unit;
-        const tunedSource=customized?applyQuestTuning({id,exerciseId:id,unit:shownUnit,target:shownTarget,tiers:entry.tiers||[]},state.questTuning,today):null;
-        const shownTiers=tunedSource?.tiers?.length?tunedSource.tiers:null;
-        const shownRewards=customized&&!shownTiers?[{stat:entry.stat||"Force",xp:(Number(entry.xpPer)||0)+"/"+(entry.unit||unit)}]:rewards;
-        const rewardNodes=[];
-        if(shownTiers){
-          shownTiers.forEach((t,index)=>rewardNodes.push(h("div",{key:"tier"+index,style:"margin-top:3px;font-size:10px;font-family:Orbitron,sans-serif;color:var(--tx)"},
-            "Palier "+(index+1)+" : "+fmtNum(t.at)+" "+unitPlural(shownUnit,t.at)+" · ",
-            h(Reward,{stat:t.stat||entry.stat||"Force",xp:t.xp}),
-            t.xp2&&t.stat2?h(Reward,{stat:t.stat2,xp:t.xp2}):null
-          )));
-        }else{
-          (shownRewards||[]).forEach((r,i)=>rewardNodes.push(h(Reward,{key:"reward"+i,stat:r.stat,xp:r.xp})));
-        }
+        const shownUnit=settings?.unit|| (customized?(entry.unit||unit):unit);
+        const shownTarget=settings?.target||(customized?(Number(entry.target)||target):target);
+        const shownBonusTarget=settings?.bonusTarget;
+        const shownXpPer=settings?.xpPer;
+        const rewardNodes=settings
+          ?[h(Reward,{key:"reward",stat:"Force",xp:fmtFrNum(shownXpPer)+"/"+shownUnit})]
+          :((customized&&entry.tiers?.length)
+            ?entry.tiers.map((t,index)=>h("div",{key:"tier"+index,style:"margin-top:3px;font-size:10px;font-family:Orbitron,sans-serif;color:var(--tx)"},
+                "Palier "+(index+1)+" : "+fmtNum(t.at)+" "+unitPlural(shownUnit,t.at)+" · ",
+                h(Reward,{stat:t.stat||entry.stat||"Force",xp:t.xp}),
+                t.xp2&&t.stat2?h(Reward,{stat:t.stat2,xp:t.xp2}):null
+              ))
+            :(customized?[{stat:entry.stat||"Force",xp:(Number(entry.xpPer)||0)+"/"+(entry.unit||unit)}]:rewards||[])
+              .map((r,i)=>h(Reward,{key:"reward"+i,stat:r.stat,xp:r.xp})));
         return h("div",{style:subStyle},
           h("div",{style:"display:flex;align-items:center;gap:8px"},
             h(UiIcon,{iconKey:"exercise."+iconKey,fallback:icon,slotSize:18,glyphSize:14}),
@@ -5890,7 +5898,8 @@ function isUncappedProfessionalWeeklyQuest(obj){
               h("div",{style:"font-size:12px;color:var(--tx);font-weight:800"},shownName),
               desc&&h("details",{style:"font-size:10px;color:var(--td);margin-top:5px;line-height:1.4"},h("summary",{style:"cursor:pointer;color:var(--rc)"},"Description"),h("div",{style:"margin-top:5px"},desc)),
               h("div",{style:"margin-top:5px"},rewardNodes),
-              h("div",{style:"font-size:10px;color:var(--td);font-family:Orbitron,sans-serif;line-height:1.45;margin-top:4px"},"▸ Objectif : "+objective(shownTarget,shownUnit))
+              h("div",{style:"font-size:10px;color:var(--td);font-family:Orbitron,sans-serif;line-height:1.45;margin-top:4px"},"▸ Objectif : "+objective(shownTarget,shownUnit)),
+              shownBonusTarget&&h("div",{style:"font-size:10px;color:var(--td);font-family:Orbitron,sans-serif;line-height:1.45;margin-top:2px"},"▸ Palier bonus : "+objective(shownBonusTarget,shownUnit)+" · +100 XP Force")
             )
           )
         );
