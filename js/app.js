@@ -2544,10 +2544,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
             :obj.binary
               ?(obj.binaryXp+" XP · "+(STAT_LBL[obj.stat]||obj.stat))
               :obj.completionBonusXp
-                ?h(Fragment,null,
-                    h("div",null,fmtFrNum(obj.xpPer)+" XP/"+obj.unit+" · "+(STAT_LBL[obj.stat]||obj.stat)),
-                    h("div",{style:"opacity:"+(d>=(obj.bonusTarget||displayTarget)?"1":"0.6")+";white-space:nowrap"},(d>=(obj.bonusTarget||displayTarget)?"✓ ":"")+"BONUS "+fmtNum(obj.bonusTarget||displayTarget)+" "+(obj.unit==="min"?"min":"reps")+" · +"+obj.completionBonusXp+" XP "+(STAT_LBL[obj.stat]||obj.stat))
-                  )
+                ?h("div",null,fmtFrNum(obj.xpPer)+" XP/"+obj.unit+" · "+(STAT_LBL[obj.stat]||obj.stat))
               :obj.stat2
                 ?h(Fragment,null,
                     h("div",null,fmtFrNum(obj.xpPer)+" XP/"+obj.unit+" · "+(STAT_LBL[obj.stat]||obj.stat)),
