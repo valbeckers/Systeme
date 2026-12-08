@@ -153,7 +153,9 @@ export function rotatedQuestObjects(baseObjs,rotation,stats,totalXp,rankIdx=0,pr
     return obj;
   }).map(applyRotationCatalog).map(obj=>{
     const settings=EXERCISE_DAILY_SETTINGS[obj.exerciseId];
-    if(!settings)return obj;
+    // Les réglages personnalisés du Codex priment sur les valeurs par défaut.
+    const custom=activeCatalogEntry(obj.exerciseId);
+    if(!settings || custom?.kind==="daily")return obj;
     return {
       ...obj,
       target:settings.target,
@@ -167,8 +169,9 @@ export function rotatedQuestObjects(baseObjs,rotation,stats,totalXp,rankIdx=0,pr
       stat3:null,
       xpPer3:null,
       tiers:undefined,
-      bonusTarget:settings.bonusTarget,
-      completionBonusXp:100
+      daily:true,
+      optional:false,
+      weekly:false
     };
   });
 }

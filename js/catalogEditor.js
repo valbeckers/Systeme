@@ -9,7 +9,7 @@ const textStyle={width:"100%",boxSizing:"border-box",background:"rgba(255,255,25
 
 export function CatalogEditor({row,catalog,tuning,externalError,onClose,onSave}){
   const source=row.obj, stored=catalog?.[row.id];
-  const initial=stored||{
+  const baseInitial=stored||{
     kind:row.kind,name:row.label,stat:source.stat||"Esprit",unit:source.unit||"rep",
     target:source.target||source.base||1,xpPer:row.kind==="dungeon"?source.reward?.xp:source.xpPer||source.binaryXp||source.xp||1,
     binary:source.binary===true,stat2:source.stat2||source.reward?.stat2||source.tiers?.find(t=>t.stat2)?.stat2||"",
@@ -20,6 +20,17 @@ export function CatalogEditor({row,catalog,tuning,externalError,onClose,onSave})
     bossName:row.kind==="breach"?row.boss?.name||"Boss de Rupture":"",
     guards:row.boss?.guards||[]
   };
+  const latestRevision=(tuning?.[row.id]||[]).at(-1)||null;
+  const initial={...baseInitial};
+  if(latestRevision){
+    if(latestRevision.target!=null)initial.target=latestRevision.target;
+    if(latestRevision.buttons?.length)initialButtonsFromRevision=latestRevision.buttons;
+    if(latestRevision.rewards){
+      for(const key of ["xpPer","xpPer2","xpPer3","binaryXp","xp","xp2","xp3"]){
+        if(latestRevision.rewards[key]!=null)initial[key]=latestRevision.rewards[key];
+      }
+    }
+  }
   const [kind,setKind]=useState(initial.kind);
   const [stat,setStat]=useState(initial.stat);
   const [stat2,setStat2]=useState(initial.stat2||"");
@@ -30,7 +41,7 @@ export function CatalogEditor({row,catalog,tuning,externalError,onClose,onSave})
   const [error,setError]=useState("");
   const [rooms,setRooms]=useState(initial.rooms?.length?initial.rooms.map(r=>({...r})):[{name:"",desc:"",masterClause:""},{name:"",desc:"",masterClause:""}]);
   const [guards,setGuards]=useState(initial.guards?.length?initial.guards.map(g=>({...g})):[{name:"",objective:"",unit:"rep",target:1,step:1}]);
-  const initialButtons=(tuning?.[row.id]||[]).at(-1)?.buttons||source.quickAmounts||[];
+  const initialButtons=latestRevision?.buttons||source.quickAmounts||[];
   const field=(name,label,value,options={})=>h("label",{style:"display:block;margin:10px 0;font-size:12px;color:var(--td)"},label,
     h("input",{name,defaultValue:value??"",type:"text",inputMode:options.numeric?"decimal":"text",style:{...textStyle,marginTop:5}}));
   const select=(name,label,value,values,onChange)=>h("label",{style:"display:block;margin:10px 0;font-size:12px;color:var(--td)"},label,
@@ -88,7 +99,9 @@ export function CatalogEditor({row,catalog,tuning,externalError,onClose,onSave})
         field("xpPer","XP de la statistique principale",initial.xpPer,{numeric:true}),
         select("stat2","Statistique secondaire (facultative)",stat2,{"":"Aucune",...STAT_LABEL},e=>setStat2(e.currentTarget.value)),
         field("xpPer2","XP de la statistique secondaire (facultative)",initial.xpPer2,{numeric:true}),
-        kind==="dungeon"?h("div",{style:"font-size:12px;color:var(--td);margin:10px 0"},"Objectif : terminer toutes les salles."):h("div",null,field("unit","Unité",initial.unit),binary&&["daily","bonus","weekly"].includes(kind)?h("div",{style:"font-size:12px;color:var(--td);margin:10px 0"},"Objectif : 1 validation."):field("target","Objectif",initial.target,{numeric:true})),
+        kind==="dungeon"?h("div",{style:"font-size:12px;color:var(--td);margin:10px 0"},"Objectif : terminer toutes les salles."):h("div",null,field("unit","Unité",initial.unit),binary&&["daily","bonus","weekly"].includes(kind)?h("div",{style:"font-size:12px;color:var(--td);margin:10px 0"},"Objectif : 1 validation."):field("target","Objectif",initial.target,{numeric:true}),
+          kind==="daily"&&!binary&&!tiered&&h("div",{style:"font-size:11px;color:var(--rc);line-height:1.45;margin:6px 0 10px"},"Bonus automatique : +100 XP dans la statistique principale à chaque multiple de l’objectif, de x2 à x10. Les paliers suivent automatiquement toute modification de l’objectif.")
+        ),
         !["dungeon","breach"].includes(kind)&&field("buttons","Boutons de saisie (1 5 10)",initialButtons.join(" ")),
         kind==="weekly"&&h("div",null,field("completionBonusXp","Bonus XP à l'objectif",initial.completionBonusXp||0,{numeric:true}),field("overGoalXpPer","XP par unité au-delà de l’objectif",initial.overGoalXpPer||0,{numeric:true})),
         kind!=="dungeon"&&h("div",null,
@@ -124,6 +137,7 @@ export function CatalogEditor({row,catalog,tuning,externalError,onClose,onSave})
           h("div",null,preview.binary?"Validation simple":"Progression"+(preview.tiers?.length?" · "+preview.tiers.length+" paliers":"")),
           !preview.tiers?.length&&h("div",null,preview.xpPer+" XP · "+STAT_LABEL[preview.stat]+(preview.stat2?" + "+preview.xpPer2+" XP · "+STAT_LABEL[preview.stat2]:"")),
           preview.tiers?.map((tier,i)=>h("div",{key:i},"Palier "+(i+1)+" : "+tier.at+" "+preview.unit+(Number(tier.at)>1&&!/[sx]$/.test(preview.unit)?"s":"")+" · "+tier.xp+" XP · "+STAT_LABEL[tier.stat]+(tier.xp2?" + "+tier.xp2+" XP · "+STAT_LABEL[tier.stat2]:""))),
+          preview.kind==="daily"&&!preview.binary&&!preview.tiers?.length&&h("div",{style:"color:var(--rc);margin-top:5px"},"Bonus : +100 XP à chaque multiple de l’objectif de x2 à x10."),
           preview.kind!=="dungeon"&&h("div",null,"Famille : "+(preview.family===undefined?"Automatique":preview.family?FAMILY[preview.family]:"Aucune")),
           preview.kind==="weekly"&&h("div",null,"Bonus à l’objectif : "+preview.completionBonusXp+" XP · dépassement : "+preview.overGoalXpPer+" XP/"+preview.unit),
           preview.kind==="dungeon"&&h("div",null,preview.rooms.length+" salles"),

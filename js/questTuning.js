@@ -1,9 +1,9 @@
-import { EXERCISE_ROTATIONS, EXERCISE_DAILY_SETTINGS } from "./exerciseRotation.js?v=20261207-wall-sit-chair-v1";
+import { EXERCISE_ROTATIONS, EXERCISE_DAILY_SETTINGS } from "./exerciseRotation.js?v=20261208-daily-multiples-bonus-v1";
 import { DEFS, SP } from "./questDefs.js?v=20261202-daily-force-milestones-v1";
 import { BONUS_QUESTS } from "./bonusQuestDefs.js?v=20261202-daily-force-milestones-v1";
 import { DUNGEONS } from "./dungeonDefs.js?v=20261202-daily-force-milestones-v1";
 import { BREACH_POOL } from "./breachDefs.js?v=20261202-daily-force-milestones-v1";
-import { storedQuestCatalog } from "./questCatalog.js?v=20261202-daily-force-milestones-v1";
+import { storedQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261208-daily-multiples-bonus-v1";
 
 const TUNABLE_IDS=new Set([
   ...DEFS.filter(q=>q.daily&&!q.optional||q.weekly).map(q=>q.id),
@@ -107,7 +107,8 @@ export function applyQuestTuning(obj,tuning,day){
   }
   const exerciseId=obj.exerciseId||obj.id;
   const exerciseSettings=EXERCISE_DAILY_SETTINGS[exerciseId];
-  if(exerciseSettings && day>="2026-12-06"){
+  const customExerciseCatalog=activeCatalogEntry(exerciseId);
+  if(exerciseSettings && day>="2026-12-06" && customExerciseCatalog?.kind!=="daily"){
     configured.target=exerciseSettings.target;
     configured.validateAt=exerciseSettings.target;
     configured.customTarget=true;

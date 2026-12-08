@@ -29,6 +29,16 @@ export function getGlobalLevelInfo(xp){
   return {level,nextLevel,start,next,need,inLevel,pct,maxed:level>=GLOBAL_MAX_LEVEL};
 }
 
+
+/** Nombre de paliers bonus journaliers déjà franchis : x2 à x10. */
+export function dailyMilestoneBonusCount(obj,total,baseOverride){
+  if(!obj || obj.daily!==true || obj.weekly || obj.optional || obj.binary || (obj.tiers&&obj.tiers.length)) return 0;
+  const base=Number(baseOverride!=null?baseOverride:(obj.target||obj.base));
+  const value=Number(total)||0;
+  if(!(base>0) || value<base*2) return 0;
+  return Math.max(0,Math.min(9,Math.floor(value/base)-1));
+}
+
 export function calcXp(obj,total,baseOverride){
   if(!obj||total<=0)return 0;
   const t = baseOverride!=null ? baseOverride : obj.base;
@@ -77,8 +87,7 @@ export function calcQuestTotalXp(obj,total,baseOverride){
     else if(obj.xp3) sum+=Number(obj.xp3)||0;
     else sum+=primary;
   }
-  if(obj.bonusTarget&&obj.completionBonusXp&&Number(total)>=Number(obj.bonusTarget)){
-    sum+=Number(obj.completionBonusXp)||0;
-  }
+  const milestoneCount=dailyMilestoneBonusCount(obj,total,baseOverride);
+  if(milestoneCount) sum+=milestoneCount*100;
   return sum;
 }

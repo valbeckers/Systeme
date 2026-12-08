@@ -1,5 +1,5 @@
 import { SP } from "./questDefs.js?v=20261108-german-bonus-guaranteed-v1";
-import { applyQuestTuning } from "./questTuning.js?v=20261206-four-families-bonus100-v1";
+import { applyQuestTuning } from "./questTuning.js?v=20261208-daily-multiples-bonus-v1";
 import { activeCatalogEntry } from "./questCatalog.js?v=20261017-editor-v1";
 
 // ─── MOTEUR DE TIRAGE DES QUÊTES URGENTES ───────────────────────────────────

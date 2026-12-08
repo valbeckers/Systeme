@@ -5,9 +5,9 @@ import { DUNGEONS } from "./dungeonDefs.js?v=20261017-editor-v1";
 import { todayStr, next7AM } from "./dayCycle.js";
 import { getLvl } from "./xp.js";
 import { normalizeActiveBreach } from "./breachEngine.js?v=20261017-editor-v1";
-import { cleanExerciseRotationByDay, cleanExerciseRotationEnabled } from "./exerciseRotation.js?v=20261207-wall-sit-chair-v1";
+import { cleanExerciseRotationByDay, cleanExerciseRotationEnabled } from "./exerciseRotation.js?v=20261208-daily-multiples-bonus-v1";
 import { cleanInjuryPeriods } from "./injuryEngine.js?v=20261017-editor-v1";
-import { cleanQuestTuning, applyQuestTuning } from "./questTuning.js?v=20261206-four-families-bonus100-v1";
+import { cleanQuestTuning, applyQuestTuning } from "./questTuning.js?v=20261208-daily-multiples-bonus-v1";
 import { cleanDrawPreferences, cleanDrawSnapshots } from "./drawPreferences.js?v=20261206-four-families-bonus100-v1";
 import { cleanQuestCatalog } from "./questCatalog.js?v=20261017-editor-v1";
 

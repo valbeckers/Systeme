@@ -64,8 +64,9 @@ import {
   getLvl,
   getGlobalLevelInfo,
   calcXp,
-  calcQuestTotalXp
-} from "./xp.js?v=20261206-four-families-bonus100-v1";
+  calcQuestTotalXp,
+  dailyMilestoneBonusCount
+} from "./xp.js?v=20261208-daily-multiples-bonus-v1";
 import { StatsTab } from "./statsView.js?v=20261026-radar-instant-v2";
 import { HistoryTab } from "./historyView.js?v=20261207-monthly-stomach-vacuum-fix-v1";
 import { regressionPenaltyForWeek, weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
@@ -103,10 +104,10 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261207-wall-sit-chair-v1";
-import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261206-four-families-bonus100-v1";
+} from "./exerciseRotation.js?v=20261208-daily-multiples-bonus-v1";
+import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261208-daily-multiples-bonus-v1";
 import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
-import { CatalogEditor } from "./catalogEditor.js?v=20261202-tier-labels-wall-sit-rotation-v1";
+import { CatalogEditor } from "./catalogEditor.js?v=20261208-daily-multiples-bonus-v1";
 import {
   questRecordUnit,
   recordRotationIdForDay,
@@ -1871,8 +1872,11 @@ function App(){
       xp=effectiveVal*obj.xpPer;
     }
     else{const nt=cur+val; if(cur>=b)xp=val*obj.xpPer; else if(nt<=b)xp=val*obj.xpPer; else xp=val*obj.xpPer;}
-    const completionThreshold=Number(obj.bonusTarget)||b;
-    if(obj.completionBonusXp&&prev<completionThreshold&&next>=completionThreshold)xp+=Number(obj.completionBonusXp)||0;
+    const previousMilestones=dailyMilestoneBonusCount(obj,prev,b);
+    const nextMilestones=dailyMilestoneBonusCount(obj,next,b);
+    const milestoneBonusXp=Math.max(0,nextMilestones-previousMilestones)*100;
+    const regularXp=xp;
+    xp+=milestoneBonusXp;
     setState(s=>{
       let next2 = s;
       if(obj.weekly){
@@ -1890,7 +1894,7 @@ function App(){
     if(xp>0){
       if(obj.stat2&&obj.xpPer2){
         // Double stat avec XP différents (flex:5+5, grips:5+5)
-        const xp2=Math.round(xp*(obj.xpPer2/obj.xpPer));
+        const xp2=Math.round(regularXp*(obj.xpPer2/obj.xpPer));
         const id1=Date.now()+Math.random(), id2=id1+0.01;
         setFloats(f=>[...f,
           {id:id1,y:"38%",txt:"+"+Math.round(xp)+" XP "+(STAT_LBL2[obj.stat]||obj.stat)},
@@ -4659,7 +4663,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
           const el=document.getElementById("cd_"+obj.id); if(!el)return;
           const nv=parseFloat(el.value.replace(",",".")); if(isNaN(nv)||nv<0)return;
           const ov=obj.weekly?(s.weeklyLog[wk]?.[obj.id]||0):(s.dailyLog[today]?.[obj.id]||0);
-          const oxp=calcXp(obj,ov), nxp=calcXp(obj,nv);
+          const oxp=calcQuestTotalXp(obj,ov,getEffectiveTarget(obj.id,obj.weekly)), nxp=calcQuestTotalXp(obj,nv,getEffectiveTarget(obj.id,obj.weekly));
           xpD+=nxp-oxp; nsx[obj.stat]=Math.max(0,(nsx[obj.stat]||0)+(nxp-oxp));
           if(obj.weekly)nwl[wk]={...(nwl[wk]||{}),[obj.id]:nv};
           else ndl[today]={...(ndl[today]||{}),[obj.id]:nv};
