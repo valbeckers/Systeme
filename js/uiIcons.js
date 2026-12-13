@@ -125,7 +125,9 @@ export const UI_ICON_IMAGES=Object.freeze({
   "exercise.calves":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
   "quest.ex_calves":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
   "quest.lunges":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
+  "quest.wall_sit":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
   "exercise.lunges":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
+  "exercise.wall_sit":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
   "quest.ex_lunges":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
   "quest.breach_squats150":"./assets/ui/quest-legs.png?v=20260809-medallions-v4",
 
