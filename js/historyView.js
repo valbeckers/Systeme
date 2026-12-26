@@ -127,11 +127,11 @@ export function HistoryTab({
     return rotatedQuestObjects(baseObjs,rotation,state.stats,state.totalXp,ri,state.prestige||0).find(q=>q.id===obj.id)||obj;
   }
   const standardDailyRecordObjs=[
-    ...sortStat(objs.filter(o=>visibleInHistory(o)&&o.daily&&!o.optional&&!o.binary&&!rotatingSourceIds.has(o.id)&&!hiddenFromRecordsAndTotals.has(o.id))),
+    ...sortStat(objs.filter(o=>visibleInHistory(o)&&o.daily&&!o.optional&&!o.binary&&!o.dailyExerciseId&&!rotatingSourceIds.has(o.id)&&!hiddenFromRecordsAndTotals.has(o.id))),
     ...sortStat(objs.filter(o=>visibleInHistory(o)&&o.weekly&&!o.binary&&!rotatingSourceIds.has(o.id))),
-    ...sortStat(objs.filter(o=>visibleInHistory(o)&&o.daily&&o.optional&&!o.binary&&!o.bonusHidden&&!rotatingSourceIds.has(o.id)))
+    ...sortStat(objs.filter(o=>visibleInHistory(o)&&o.daily&&o.optional&&!o.binary&&!o.bonusHidden&&!o.dailyExerciseId&&!rotatingSourceIds.has(o.id)))
   ];
-  const recordDisplayObjs=[...exerciseHistoryDefs,...standardDailyRecordObjs];
+  const recordDisplayObjs=[...new Map([...exerciseHistoryDefs,...standardDailyRecordObjs].map(obj=>[obj.id,obj])).values()];
 
   const weekLbls=["L","M","M","J","V","S","D"];
   const monthStart=new Date(Number(today.slice(0,4)),Number(today.slice(5,7))-1-monthOff,1);
@@ -219,7 +219,6 @@ export function HistoryTab({
         const target=dayTargetFor(item,day);
         return target>0&&value>=target;
       });
-      // Compatibilité avec les anciens journaux qui enregistraient la famille directement.
       if(childValidated||Number(log[obj.id])>0)return {txt:"✓",color:"#4ade80",opacity:1};
       if(day>today)return {txt:"·",color:"var(--td)",opacity:.45};
       return {txt:"✘",color:"#ef4444",opacity:1};

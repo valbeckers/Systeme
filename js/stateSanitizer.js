@@ -5,7 +5,7 @@ import { DUNGEONS } from "./dungeonDefs.js?v=20261017-editor-v1";
 import { todayStr, next7AM } from "./dayCycle.js";
 import { getLvl } from "./xp.js";
 import { normalizeActiveBreach } from "./breachEngine.js?v=20261017-editor-v1";
-import { cleanExerciseRotationByDay, cleanExerciseRotationEnabled } from "./exerciseRotation.js?v=20261208-daily-multiples-bonus-v1";
+import { EXERCISE_ROTATIONS, cleanExerciseRotationByDay, cleanExerciseRotationEnabled } from "./exerciseRotation.js?v=20261208-daily-multiples-bonus-v1";
 import { cleanInjuryPeriods } from "./injuryEngine.js?v=20261017-editor-v1";
 import { cleanQuestTuning, applyQuestTuning } from "./questTuning.js?v=20261208-daily-multiples-bonus-v1";
 import { cleanDrawPreferences, cleanDrawSnapshots } from "./drawPreferences.js?v=20261206-four-families-bonus100-v1";
@@ -337,7 +337,8 @@ function cleanWeightLog(value){
 export function cleanSystemState(raw){
   const data=migrateRuntimeQuestDefinitions(migrateMergedEspritState({...((raw&&typeof raw==="object")?raw:{})}));
   const catalogIds=Object.keys(cleanQuestCatalog(data.questCatalog));
-  const dailyIds=new Set([...DEFS.filter(o=>o.daily).map(o=>o.id),...BONUS_QUESTS.map(o=>o.id),...catalogIds,"bonus_pullups","bonus_negative_pullups","bonus_australian_pullups"]);
+  const dailyExerciseIds=Object.values(EXERCISE_ROTATIONS).flatMap(options=>options.map(option=>"daily_exercise_"+option.id));
+  const dailyIds=new Set([...DEFS.filter(o=>o.daily).map(o=>o.id),...BONUS_QUESTS.map(o=>o.id),...catalogIds,...dailyExerciseIds,"bonus_pullups","bonus_negative_pullups","bonus_australian_pullups"]);
   const weeklyIds=new Set([...DEFS.filter(o=>o.weekly).map(o=>o.id),...catalogIds]);
   const spMap=activeSpecialQuestMap();
   const statPack=cleanStatLevelsFromXp(data.statXp,data.stats);
