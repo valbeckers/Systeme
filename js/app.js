@@ -68,7 +68,7 @@ import {
   dailyMilestoneBonusCount
 } from "./xp.js?v=20261208-daily-multiples-bonus-v1";
 import { StatsTab } from "./statsView.js?v=20261026-radar-instant-v2";
-import { HistoryTab } from "./historyView.js?v=20261226-history-body-groups-v2";
+import { HistoryTab } from "./historyView.js?v=20261226-history-seven-rows-v3";
 import { regressionPenaltyForWeek, weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
 import { INJURY_ZONES, injuryForDay, isInjuredQuest, injuryDaysRemaining } from "./injuryEngine.js?v=20261017-editor-v1";
 import {
@@ -3743,7 +3743,10 @@ function isUncappedProfessionalWeeklyQuest(obj){
       const completed=children.filter(item=>(Number(tLog[item.id])||0)>=getEffectiveTarget(item.id)).length;
       return {...family,completed,total:children.length,valid:completed>0};
     }).filter(Boolean);
-    const homeOtherDaily=visibleRemainingDaily.filter(item=>!DAILY_FAMILY_META.some(f=>f.id===item.id));
+    const HOME_DAILY_ORDER=["water","sleep","reading"];
+    const homeOtherDaily=HOME_DAILY_ORDER
+      .map(id=>visibleRemainingDaily.find(item=>item.id===id))
+      .filter(Boolean);
     const secs=[
       {lb:"Quêtes hebdomadaires restantes",ob:remainingWeekly,iw:true,empty:null},
       {lb:"Quêtes bonus restantes",ob:remainingBonus,iw:false,empty:null},
@@ -3858,12 +3861,12 @@ function isUncappedProfessionalWeeklyQuest(obj){
 
       h("div",{class:"card"},
         h("div",{class:"ctitle"},"Quêtes journalières"),
+        homeOtherDaily.map(obj=>h(RR,{key:"home_daily_other_"+obj.id,obj,isW:false})),
         homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid rgba(255,255,255,.05)"},
           QuestIcon(family.id,family.icon,16),
           h("span",{style:"flex:1;font-size:12px;color:var(--tx)"},family.label),
           h("span",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:"+(family.valid?"#4ade80":"var(--td)")},family.valid?"VALIDÉ x"+family.completed:family.completed+"/"+family.total)
-        )),
-        homeOtherDaily.map(obj=>h(RR,{key:"home_daily_other_"+obj.id,obj,isW:false}))
+        ))
       ),
       secs.map(({lb,ob,iw,empty})=>
         ob.length>0
@@ -3976,6 +3979,10 @@ function isUncappedProfessionalWeeklyQuest(obj){
       suspendedDungeon&&h(SuspendedDungeonCard,{showResumeButton:true}),
       h("div",{class:"card"},
         h(SectionHeader,{title:"Quêtes journalières",done:reqDone,total:reqTotal}),
+        ["water","sleep","reading"]
+          .map(id=>reqBase.find(obj=>obj.id===id))
+          .filter(obj=>obj&&obj.id!==hiddenDebtId)
+          .map(obj=>h(QI,{key:obj.id,obj})),
         DAILY_FAMILY_META.map(family=>{
           const familyObj=reqBase.find(item=>item.id===family.id);
           if(!familyObj)return null;
@@ -4003,11 +4010,6 @@ function isUncappedProfessionalWeeklyQuest(obj){
             )
           );
         }).filter(Boolean)
-      ),
-      reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)&&obj.id!==hiddenDebtId).length>0&&h("div",{class:"card"},
-        h(SectionHeader,{title:"Autres quêtes journalières",done:reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)&&isQuestDone(obj)).length,
-          total:reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)).length}),
-        reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)&&obj.id!==hiddenDebtId).map(obj=>h(QI,{key:obj.id,obj}))
       ),
       wkq.length>0&&h("div",{class:"card"},
         h(SectionHeader,{title:"Quêtes hebdomadaires",done:wkDone,total:wkTotal}),

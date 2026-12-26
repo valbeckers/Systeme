@@ -107,11 +107,10 @@ export function HistoryTab({
   const visibleInWeeklyActivity=o=>visibleInHistory(o)&&!HIDDEN_FROM_WEEKLY_ACTIVITY_IDS.has(o.id);
   const DAILY_BODY_IDS=["push","negative_pullups","abs","squats"];
   const dailyBodyRows=DAILY_BODY_IDS.map(id=>objs.find(obj=>obj.id===id)).filter(Boolean).map(obj=>({...obj,isDailyBodyGroup:true}));
+  const DAILY_HISTORY_ORDER=["water","sleep","reading"];
   const ordered=[
-    ...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.daily&&!o.optional&&!isExerciseFamilyQuestId(o.id)&&o.id!=="stomach_vacuum")),
-    ...dailyBodyRows,
-    ...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.weekly)),
-    ...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.daily&&o.optional&&!o.bonusHidden))
+    ...DAILY_HISTORY_ORDER.map(id=>objs.find(obj=>obj.id===id)).filter(Boolean),
+    ...dailyBodyRows
   ];
 
   const exerciseHistoryDefs=RECORD_EXERCISE_DEFS;
@@ -147,9 +146,8 @@ export function HistoryTab({
     : monthKey+"-"+String(monthOff===0?Number(today.slice(8)):1).padStart(2,"0");
   const monthlyBodyRows=DAILY_BODY_IDS.map(id=>objs.find(obj=>obj.id===id)).filter(Boolean).map(obj=>({...obj,isDailyBodyGroup:true}));
   const monthlyQuests=[
-    ...sortStat(objs.filter(o=>o.daily&&!o.optional&&!isExerciseFamilyQuestId(o.id)&&o.id!=="stomach_vacuum")),
-    ...monthlyBodyRows,
-    ...objs.filter(o=>o.id==="run")
+    ...DAILY_HISTORY_ORDER.map(id=>objs.find(obj=>obj.id===id)).filter(Boolean),
+    ...monthlyBodyRows
   ];
   const weighIns=[...(state.weightLog||[])].sort((a,b)=>a.recordedAt-b.recordedAt);
   // Huit semaines calendaires, du lundi au dimanche, décalées par pas de 7 jours.
@@ -215,7 +213,14 @@ export function HistoryTab({
   function dayMarkFor(obj,day){
     if(obj.isDailyBodyGroup){
       const log=state.dailyLog[day]||{};
-      if(Number(log[obj.id])>0)return {txt:"✓",color:"#4ade80",opacity:1};
+      const familyChildren=objs.filter(item=>item.dailyFamilyId===obj.id);
+      const childValidated=familyChildren.some(item=>{
+        const value=Number(log[item.id])||0;
+        const target=dayTargetFor(item,day);
+        return target>0&&value>=target;
+      });
+      // Compatibilité avec les anciens journaux qui enregistraient la famille directement.
+      if(childValidated||Number(log[obj.id])>0)return {txt:"✓",color:"#4ade80",opacity:1};
       if(day>today)return {txt:"·",color:"var(--td)",opacity:.45};
       return {txt:"✘",color:"#ef4444",opacity:1};
     }
@@ -371,9 +376,13 @@ export function HistoryTab({
         h("div",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:var(--rc);margin-top:17px;margin-bottom:5px"},"LE "+chosenDay.slice(8)+"/"+chosenDay.slice(5,7)),
         monthlyQuests.filter(obj=>!obj.startDate||obj.startDate<=chosenDay).map(obj=>{
           const dayObj=obj.isDailyBodyGroup?obj:dailyQuestForHistoryDay(obj,chosenDay);
-          const value=Number((state.dailyLog[chosenDay]||{})[obj.id])||0;
-          const injured=isInjuredQuest(state,chosenDay,obj.id)||(obj.id==="run"&&isInjuredQuest(state,chosenDay,"squats"));
-          const unit=dayObj.unit==="rep"?(value>1?"reps":"rep"):dayObj.unit==="verre"?(value>1?"verres":"verre"):dayObj.unit||"";
+          const dayLog=state.dailyLog[chosenDay]||{};
+          const familyChildren=obj.isDailyBodyGroup?objs.filter(item=>item.dailyFamilyId===obj.id):[];
+          const value=obj.isDailyBodyGroup
+            ? familyChildren.filter(item=>(Number(dayLog[item.id])||0)>=dayTargetFor(item,chosenDay)).length
+            : (Number(dayLog[obj.id])||0);
+          const injured=isInjuredQuest(state,chosenDay,obj.id);
+          const unit=obj.isDailyBodyGroup?(value>1?"quêtes validées":"quête validée"):dayObj.unit==="rep"?(value>1?"reps":"rep"):dayObj.unit==="verre"?(value>1?"verres":"verre"):dayObj.unit||"";
           return h("div",{key:"month_"+obj.id,style:"display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,.05)"},
             h("div",{style:"display:flex;align-items:center;gap:7px;min-width:0;font-size:11px;color:var(--tx)"},QuestIcon(obj.id,obj.icon,14),h("span",{style:"overflow:hidden;text-overflow:ellipsis;white-space:nowrap"},dayObj.name)),
             h("span",{style:"display:inline-flex;align-items:center;gap:3px;font-family:Orbitron,sans-serif;font-size:10px;color:"+(injured?"#ef4444":value>0?"var(--rc)":"var(--td)")+";white-space:nowrap"},fmtNum(value)+" "+unit,
