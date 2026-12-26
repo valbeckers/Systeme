@@ -3984,7 +3984,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
           const children=DAILY_EXERCISE_OBJECTS.filter(item=>item.dailyFamilyId===family.id);
           const completed=children.filter(item=>(Number(tLog[item.id])||0)>=getEffectiveTarget(item.id)).length;
           const valid=completed>0;
-          return h("div",{key:"daily_family_"+family.id,style:"margin-top:10px;padding:12px;border:1px solid "+(valid?"rgba(74,222,128,.45)":"rgba(255,255,255,.09)")+";border-radius:12px;background:rgba(255,255,255,.025)"},
+          return h("div",{key:"daily_family_"+family.id,style:"margin-top:10px;padding:12px;border:1px solid "+(valid?"rgba(168,85,247,.8)":"rgba(255,255,255,.09)")+";border-radius:12px;background:rgba(255,255,255,.025)"},
             h("div",{style:"display:flex;align-items:center;gap:9px"},
               QuestIcon(family.id,family.icon,18,"width:26px;height:26px;flex-shrink:0"),
               h("div",{style:"flex:1;min-width:0;font-size:13px;font-weight:800;color:var(--tx)"},family.label),
