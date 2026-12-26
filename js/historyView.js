@@ -105,7 +105,14 @@ export function HistoryTab({
   const lbl=wkOff===0?"Cette semaine":wkOff===1?"Semaine derni\u00e8re":fmt(ws)+" \u2013 "+fmt(we);
   const visibleInHistory=o=>!HIDDEN_FROM_HISTORY_IDS.has(o.id);
   const visibleInWeeklyActivity=o=>visibleInHistory(o)&&!HIDDEN_FROM_WEEKLY_ACTIVITY_IDS.has(o.id);
-  const ordered=[...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.id!=="stomach_vacuum"&&o.daily&&!o.optional)),...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.weekly)),...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.daily&&o.optional&&!o.bonusHidden))];
+  const DAILY_BODY_IDS=["push","negative_pullups","abs","squats"];
+  const dailyBodyRows=DAILY_BODY_IDS.map(id=>objs.find(obj=>obj.id===id)).filter(Boolean).map(obj=>({...obj,isDailyBodyGroup:true}));
+  const ordered=[
+    ...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.daily&&!o.optional&&!isExerciseFamilyQuestId(o.id)&&o.id!=="stomach_vacuum")),
+    ...dailyBodyRows,
+    ...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.weekly)),
+    ...sortStat(objs.filter(o=>visibleInWeeklyActivity(o)&&o.daily&&o.optional&&!o.bonusHidden))
+  ];
 
   const exerciseHistoryDefs=RECORD_EXERCISE_DEFS;
   const rotatingSourceIds=new Set(["push","negative_pullups","abs","squats","calves"]);
@@ -138,7 +145,12 @@ export function HistoryTab({
   const chosenDay=selectedHistoryDay?.startsWith(monthKey+"-")
     ? selectedHistoryDay
     : monthKey+"-"+String(monthOff===0?Number(today.slice(8)):1).padStart(2,"0");
-  const monthlyQuests=[...sortStat(objs.filter(o=>o.daily&&!o.optional&&o.id!=="stomach_vacuum")),...objs.filter(o=>o.id==="run")];
+  const monthlyBodyRows=DAILY_BODY_IDS.map(id=>objs.find(obj=>obj.id===id)).filter(Boolean).map(obj=>({...obj,isDailyBodyGroup:true}));
+  const monthlyQuests=[
+    ...sortStat(objs.filter(o=>o.daily&&!o.optional&&!isExerciseFamilyQuestId(o.id)&&o.id!=="stomach_vacuum")),
+    ...monthlyBodyRows,
+    ...objs.filter(o=>o.id==="run")
+  ];
   const weighIns=[...(state.weightLog||[])].sort((a,b)=>a.recordedAt-b.recordedAt);
   // Huit semaines calendaires, du lundi au dimanche, décalées par pas de 7 jours.
   const currentWeightWeek=new Date();
@@ -201,6 +213,12 @@ export function HistoryTab({
     return getValidateThreshold(obj,day);
   }
   function dayMarkFor(obj,day){
+    if(obj.isDailyBodyGroup){
+      const log=state.dailyLog[day]||{};
+      if(Number(log[obj.id])>0)return {txt:"✓",color:"#4ade80",opacity:1};
+      if(day>today)return {txt:"·",color:"var(--td)",opacity:.45};
+      return {txt:"✘",color:"#ef4444",opacity:1};
+    }
     if(obj.startDate&&day<obj.startDate) return {txt:"·",color:"var(--td)",opacity:.45};
     // Les familles Dos, Abdos et Jambes sont tirées via la rotation quotidienne.
     // La famille non retenue ce jour-là n'était pas à faire : elle reçoit un cercle gris.
@@ -352,7 +370,7 @@ export function HistoryTab({
         ),
         h("div",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:var(--rc);margin-top:17px;margin-bottom:5px"},"LE "+chosenDay.slice(8)+"/"+chosenDay.slice(5,7)),
         monthlyQuests.filter(obj=>!obj.startDate||obj.startDate<=chosenDay).map(obj=>{
-          const dayObj=dailyQuestForHistoryDay(obj,chosenDay);
+          const dayObj=obj.isDailyBodyGroup?obj:dailyQuestForHistoryDay(obj,chosenDay);
           const value=Number((state.dailyLog[chosenDay]||{})[obj.id])||0;
           const injured=isInjuredQuest(state,chosenDay,obj.id)||(obj.id==="run"&&isInjuredQuest(state,chosenDay,"squats"));
           const unit=dayObj.unit==="rep"?(value>1?"reps":"rep"):dayObj.unit==="verre"?(value>1?"verres":"verre"):dayObj.unit||"";

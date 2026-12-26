@@ -68,7 +68,7 @@ import {
   dailyMilestoneBonusCount
 } from "./xp.js?v=20261208-daily-multiples-bonus-v1";
 import { StatsTab } from "./statsView.js?v=20261026-radar-instant-v2";
-import { HistoryTab } from "./historyView.js?v=20261207-monthly-stomach-vacuum-fix-v1";
+import { HistoryTab } from "./historyView.js?v=20261226-history-body-groups-v2";
 import { regressionPenaltyForWeek, weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
 import { INJURY_ZONES, injuryForDay, isInjuredQuest, injuryDaysRemaining } from "./injuryEngine.js?v=20261017-editor-v1";
 import {
@@ -104,7 +104,7 @@ import {
   ensureExerciseRotationForDay,
   availableRotationOptions,
   rotatedQuestObjects
-} from "./exerciseRotation.js?v=20261208-daily-multiples-bonus-v1";
+} from "./exerciseRotation.js?v=20261226-body-groups-v2";
 import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261208-daily-multiples-bonus-v1";
 import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
 import { CatalogEditor } from "./catalogEditor.js?v=20261208-daily-multiples-bonus-v1";
@@ -607,6 +607,7 @@ function App(){
     return base;
   });
   const [tab,setTab]       = useState("home");
+  const [openDailyFamily,setOpenDailyFamily] = useState(null);
   const scrollRef = useRef(null);
   function switchTab(id){ setTab(id); if(scrollRef.current) scrollRef.current.scrollTop=0; }
   const [rankUp,setRankUp] = useState(null);
@@ -1096,8 +1097,9 @@ function App(){
 
   // 7. Quetes journalieres obligatoires toutes faites ?
   const muscleFamilyIds=["push","negative_pullups","abs","squats"];
+  const fixedDailyQuestIds=new Set(["water","sleep","reading"]);
   const reqDailyObjs=objs.filter(o=>!o.optional&&o.daily&&o.id!=="stomach_vacuum"&&
-    (muscleFamilyIds.includes(o.id)||dailyEligibleForDay(state,today,o.id))&&
+    (muscleFamilyIds.includes(o.id)||fixedDailyQuestIds.has(o.id)||dailyEligibleForDay(state,today,o.id))&&
     !isInjuredQuest(state,today,o.id));
   // Depuis le 6 décembre 2026, les quatre familles sont obligatoires chaque jour.
   // Avant cette date, on conserve la famille réellement tirée pour l'historique.
@@ -3734,8 +3736,15 @@ function isUncappedProfessionalWeeklyQuest(obj){
 
     ].filter(Boolean);
 
+    const homeDailyFamilies=DAILY_FAMILY_META.map(family=>{
+      const familyObj=reqDailyObjs.find(item=>item.id===family.id);
+      if(!familyObj)return null;
+      const children=DAILY_EXERCISE_OBJECTS.filter(item=>item.dailyFamilyId===family.id);
+      const completed=children.filter(item=>(Number(tLog[item.id])||0)>=getEffectiveTarget(item.id)).length;
+      return {...family,completed,total:children.length,valid:completed>0};
+    }).filter(Boolean);
+    const homeOtherDaily=visibleRemainingDaily.filter(item=>!DAILY_FAMILY_META.some(f=>f.id===item.id));
     const secs=[
-      {lb:"Quêtes journalières restantes",ob:visibleRemainingDaily,iw:false,empty:null},
       {lb:"Quêtes hebdomadaires restantes",ob:remainingWeekly,iw:true,empty:null},
       {lb:"Quêtes bonus restantes",ob:remainingBonus,iw:false,empty:null},
     ];
@@ -3847,6 +3856,15 @@ function isUncappedProfessionalWeeklyQuest(obj){
       activeDungeon&&h(DungeonConsultCard,null),
       suspendedDungeon&&h(SuspendedDungeonCard,{compact:true}),
 
+      h("div",{class:"card"},
+        h("div",{class:"ctitle"},"Quêtes journalières"),
+        homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid rgba(255,255,255,.05)"},
+          QuestIcon(family.id,family.icon,16),
+          h("span",{style:"flex:1;font-size:12px;color:var(--tx)"},family.label),
+          h("span",{style:"font-family:Orbitron,sans-serif;font-size:10px;color:"+(family.valid?"#4ade80":"var(--td)")},family.valid?"VALIDÉ x"+family.completed:family.completed+"/"+family.total)
+        )),
+        homeOtherDaily.map(obj=>h(RR,{key:"home_daily_other_"+obj.id,obj,isW:false}))
+      ),
       secs.map(({lb,ob,iw,empty})=>
         ob.length>0
           ? h("div",{key:lb,class:"card"},h("div",{class:"ctitle"},lb),ob.map(o=>o.isEnduranceChoice?h(EnduranceChoiceItem,{key:o.id,mode:"home"}):h(RR,{key:o.id,obj:o,isW:iw})))
@@ -3973,14 +3991,23 @@ function isUncappedProfessionalWeeklyQuest(obj){
             h("div",{style:"height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:10px"},
               h("div",{style:"height:100%;width:"+(valid?100:0)+"%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);border-radius:99px;transition:width .2s"})
             ),
-            h("details",{style:"margin-top:10px"},
-              h("summary",{style:"cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 10px;border:1px solid rgba(168,85,247,.28);border-radius:8px;background:rgba(168,85,247,.06);color:var(--rc);font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:1px"},"VOIR LES QUÊTES"),
-              h("div",{style:"display:flex;flex-direction:column;gap:9px;margin-top:10px"},
+            h("div",{style:"margin-top:10px"},
+              h("button",{type:"button",onClick:()=>setOpenDailyFamily(current=>current===family.id?null:family.id),
+                "aria-expanded":openDailyFamily===family.id,
+                style:"width:100%;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 10px;border:1px solid rgba(168,85,247,.28);border-radius:8px;background:rgba(168,85,247,.06);color:var(--rc);font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:1px"},
+                openDailyFamily===family.id?"MASQUER LES QUÊTES":"VOIR LES QUÊTES"
+              ),
+              openDailyFamily===family.id&&h("div",{style:"display:flex;flex-direction:column;gap:9px;margin-top:10px"},
                 children.map(item=>h(QI,{key:item.id,obj:item}))
               )
             )
           );
         }).filter(Boolean)
+      ),
+      reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)&&obj.id!==hiddenDebtId).length>0&&h("div",{class:"card"},
+        h(SectionHeader,{title:"Autres quêtes journalières",done:reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)&&isQuestDone(obj)).length,
+          total:reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)).length}),
+        reqBase.filter(obj=>!DAILY_FAMILY_META.some(family=>family.id===obj.id)&&obj.id!==hiddenDebtId).map(obj=>h(QI,{key:obj.id,obj}))
       ),
       wkq.length>0&&h("div",{class:"card"},
         h(SectionHeader,{title:"Quêtes hebdomadaires",done:wkDone,total:wkTotal}),
