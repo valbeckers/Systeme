@@ -68,7 +68,7 @@ import {
   dailyMilestoneBonusCount
 } from "./xp.js?v=20261208-daily-multiples-bonus-v1";
 import { StatsTab } from "./statsView.js?v=20261026-radar-instant-v2";
-import { HistoryTab } from "./historyView.js?v=20261226-history-seven-lines-no-record-duplicates-v3";
+import { HistoryTab } from "./historyView.js?v=20261226-history-seven-lines-no-record-duplicates-v4";
 import { regressionPenaltyForWeek, weeklyXpWithoutRegression } from "./weeklyRegressionXp.js?v=20261016-v1";
 import { INJURY_ZONES, injuryForDay, isInjuredQuest, injuryDaysRemaining } from "./injuryEngine.js?v=20261017-editor-v1";
 import {
@@ -92,7 +92,7 @@ import {
 } from "./itemImages.js?v=20260910-dimensional-anchor-image-v2";
 import { UiIcon } from "./uiIcons.js?v=20261213-wall-sit-legs-icon-v1";
 import { saveStoredState } from "./storage.js";
-import { cleanSystemState, exportSystemState } from "./stateSanitizer.js?v=20261226-preserve-daily-exercise-logs-v2";
+import { cleanSystemState, exportSystemState } from "./stateSanitizer.js?v=20261226-preserve-daily-exercise-logs-v4";
 import { buildInitialState, migrateGripsToMin } from "./stateBootstrap.js?v=20261123-manual-daily-activation-v1";
 import {
   EXERCISE_ROTATIONS,
