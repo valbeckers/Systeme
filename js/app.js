@@ -831,6 +831,30 @@ function App(){
   const todayExerciseRotation=(state.exerciseRotationByDay||{})[today]||{};
   const objs = rotatedQuestObjects(baseObjs,todayExerciseRotation,state.stats,state.totalXp,ri,prestige)
     .map(obj=>applyQuestTuning(obj,state.questTuning,today));
+  // Toutes les variantes musculaires sont désormais proposées chaque jour.
+  // Les identifiants de suivi sont distincts des identifiants historiques des familles.
+  const DAILY_FAMILY_META = [
+    {id:"push", key:"push", label:"Pecs & Triceps", icon:"🦾"},
+    {id:"negative_pullups", key:"back", label:"Dos & Biceps", icon:"🦾"},
+    {id:"abs", key:"abs", label:"Abdos", icon:"🧱"},
+    {id:"squats", key:"legs", label:"Jambes", icon:"🦿"}
+  ];
+  const DAILY_EXERCISE_OBJECTS = Object.entries(EXERCISE_ROTATIONS).flatMap(([family,options])=>{
+    const familyMeta=DAILY_FAMILY_META.find(item=>item.key===family);
+    const sourceId=familyMeta?.id;
+    return options.map(option=>{
+      const rotated=rotatedQuestObjects(baseObjs,{...todayExerciseRotation,[family]:option.id},state.stats,state.totalXp,ri,prestige)
+        .find(item=>item.id===sourceId);
+      if(!rotated)return null;
+      const tuned=applyQuestTuning(rotated,state.questTuning,today);
+      return {...tuned,id:"daily_exercise_"+option.id,dailyExerciseId:option.id,dailyFamilyId:sourceId,
+        name:option.label,exerciseId:option.id,exerciseIcon:option.icon,icon:option.icon,
+        daily:true,optional:false,weekly:false,base:Number(tuned.target)||1,
+        target:Number(tuned.target)||1,validateAt:Number(tuned.target)||1,customTarget:true};
+    }).filter(Boolean);
+  });
+  const DAILY_EXERCISE_BY_KEY = Object.fromEntries(DAILY_EXERCISE_OBJECTS.map(item=>[item.id,item]));
+
   const tLog  = state.dailyLog[today]||{};
   const activeInjury=injuryForDay(state,today);
   const wLog  = state.weeklyLog[wk]||{};
@@ -1012,7 +1036,7 @@ function App(){
   };
 
   const todayXp = Object.entries(tLog).reduce((s,[id,a])=>{
-    const o=BONUS_QUEST_BY_ID[id]||objs.find(x=>x.id===id); if(!o) return s;
+    const o=BONUS_QUEST_BY_ID[id]||DAILY_EXERCISE_BY_KEY[id]||objs.find(x=>x.id===id); if(!o) return s;
     const b = getEffectiveTarget(o.id);
     return s + questXpEarnedToday(o,a,b);
   },0) + extraTodayXp + legacyStreakTodayXp + legacySqTodayXp + legacyActiveDungeonTodayXp + legacyCompletedDungeonTodayXp;
@@ -1034,7 +1058,7 @@ function App(){
     regressionMalus:"interface.regression"
   };
   const questXpTodayRows=Object.entries(tLog).map(([id,amount])=>{
-    const obj=BONUS_QUEST_BY_ID[id]||objs.find(x=>x.id===id);
+    const obj=BONUS_QUEST_BY_ID[id]||DAILY_EXERCISE_BY_KEY[id]||objs.find(x=>x.id===id);
     if(!obj||!Number(amount))return null;
     const target=getEffectiveTarget(obj.id);
     return {
@@ -1123,9 +1147,9 @@ function App(){
   };
 
   function getEffectiveTarget(objId, isWeekly=false){
-    const obj = BONUS_QUEST_BY_ID[objId]
+    const obj = DAILY_EXERCISE_BY_KEY[objId] || (BONUS_QUEST_BY_ID[objId]
       ?applyQuestTuning(BONUS_QUEST_BY_ID[objId],state.questTuning,today)
-      :objs.find(o=>o.id===objId);
+      :objs.find(o=>o.id===objId));
     let target;
     if(obj?.customTarget) target=Number(obj.target);
     else if(obj && obj.dynamicTargetKey) target=getStatLevelTarget(obj.dynamicTargetKey,state.stats);
@@ -1885,7 +1909,15 @@ function App(){
         const d2={...s.dailyLog};d2[today]={...(d2[today]||{}),[obj.id]:(d2[today]?.[obj.id]||0)+val};
         next2={...s,weeklyLog:w,dailyLog:d2,lastActiveDay:todayStr()};
       } else {
-        const d={...s.dailyLog};d[today]={...(d[today]||{}),[obj.id]:(d[today]?.[obj.id]||0)+val};
+        const d={...s.dailyLog};
+        const dayLog={...(d[today]||{}),[obj.id]:(d[today]?.[obj.id]||0)+val};
+        if(obj.dailyExerciseId && obj.dailyFamilyId && next>=b){
+          // Une seule variante entièrement validée suffit à valider le corps,
+          // sans empêcher les autres variantes de continuer à être suivies.
+          const familyTarget=getEffectiveTarget(obj.dailyFamilyId);
+          dayLog[obj.dailyFamilyId]=Math.max(Number(dayLog[obj.dailyFamilyId])||0,familyTarget);
+        }
+        d[today]=dayLog;
         next2={...s,dailyLog:d,lastActiveDay:todayStr()};
       }
       
@@ -3926,7 +3958,29 @@ function isUncappedProfessionalWeeklyQuest(obj){
       suspendedDungeon&&h(SuspendedDungeonCard,{showResumeButton:true}),
       h("div",{class:"card"},
         h(SectionHeader,{title:"Quêtes journalières",done:reqDone,total:reqTotal}),
-        req.map(o=>h(QI,{key:o.id,obj:o})),
+        DAILY_FAMILY_META.map(family=>{
+          const familyObj=reqBase.find(item=>item.id===family.id);
+          if(!familyObj)return null;
+          const children=DAILY_EXERCISE_OBJECTS.filter(item=>item.dailyFamilyId===family.id);
+          const completed=children.filter(item=>(Number(tLog[item.id])||0)>=getEffectiveTarget(item.id)).length;
+          const valid=completed>0;
+          return h("div",{key:"daily_family_"+family.id,style:"margin-top:10px;padding:12px;border:1px solid "+(valid?"rgba(74,222,128,.45)":"rgba(255,255,255,.09)")+";border-radius:12px;background:rgba(255,255,255,.025)"},
+            h("div",{style:"display:flex;align-items:center;gap:9px"},
+              QuestIcon(family.id,family.icon,18,"width:26px;height:26px;flex-shrink:0"),
+              h("div",{style:"flex:1;min-width:0;font-size:13px;font-weight:800;color:var(--tx)"},family.label),
+              valid&&h("div",{style:"font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:.6px;color:#4ade80;white-space:nowrap"},"VALIDÉ"+(completed>1?" x"+completed:""))
+            ),
+            h("div",{style:"height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:10px"},
+              h("div",{style:"height:100%;width:"+(valid?100:0)+"%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);border-radius:99px;transition:width .2s"})
+            ),
+            h("details",{style:"margin-top:10px"},
+              h("summary",{style:"cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:7px;padding:8px 10px;border:1px solid rgba(168,85,247,.28);border-radius:8px;background:rgba(168,85,247,.06);color:var(--rc);font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:1px"},"VOIR LES QUÊTES"),
+              h("div",{style:"display:flex;flex-direction:column;gap:9px;margin-top:10px"},
+                children.map(item=>h(QI,{key:item.id,obj:item}))
+              )
+            )
+          );
+        }).filter(Boolean)
       ),
       wkq.length>0&&h("div",{class:"card"},
         h(SectionHeader,{title:"Quêtes hebdomadaires",done:wkDone,total:wkTotal}),
@@ -4541,7 +4595,8 @@ function isUncappedProfessionalWeeklyQuest(obj){
   function History(){
     const additionalPersonalRecordIds=new Set(["run","walk","march"]);
     const historyObjs=[
-      ...objs.filter(o=>!o.optional||additionalPersonalRecordIds.has(o.id))
+      ...objs.filter(o=>!o.optional||additionalPersonalRecordIds.has(o.id)),
+      ...DAILY_EXERCISE_OBJECTS
     ];
     const getWeekSummary=weekKey=>{
       const saved=(state.weeklySummaries||[]).find(summary=>summary.weekKey===weekKey);
