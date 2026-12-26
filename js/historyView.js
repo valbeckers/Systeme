@@ -435,7 +435,7 @@ export function HistoryTab({
         h("div",{style:"margin-top:12px"}),
         recordDisplayObjs.map(o=>{
           const rec=records[o.id];
-          if(!rec) return h("div",{key:o.id,style:"display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:8px;opacity:.35"},
+          if(!rec) return h("div",{key:o.id,style:"display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9.5px 0;border-top:1px solid rgba(255,255,255,0.04);opacity:.35"},
             h("div",{style:"display:flex;align-items:center;gap:6px;min-width:0"},
               QuestIcon(o.id,o.icon,14),
               h("div",{style:"min-width:0;font-size:12px;color:var(--td);display:flex;align-items:center;gap:5px"},
@@ -447,7 +447,7 @@ export function HistoryTab({
             h("span",{style:"font-size:11px;color:var(--td);white-space:nowrap;text-align:right"},"—")
           );
           const fmt2=d=>{if(d.includes("-W"))return d.replace("-W","-S");const p=d.split("-");return p[2]+"/"+p[1];};
-          return h("div",{key:o.id,style:"display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-bottom:8px"},
+          return h("div",{key:o.id,style:"display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:9.5px 0;border-top:1px solid rgba(255,255,255,0.04)"},
             h("div",{style:"display:flex;align-items:center;gap:6px;min-width:0"},
               QuestIcon(o.id,o.icon,14),
               h("div",{style:"min-width:0;font-size:12px;color:var(--tx);display:flex;align-items:center;gap:5px"},

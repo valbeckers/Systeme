@@ -3859,8 +3859,10 @@ function isUncappedProfessionalWeeklyQuest(obj){
 
       h("div",{class:"card"},
         h("div",{class:"ctitle"},"Quêtes journalières"),
-        homeOtherDaily.map(obj=>h(RR,{key:"home_daily_other_"+obj.id,obj,isW:false})),
-        homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"display:flex;align-items:center;gap:9px;padding:8px 0"},
+        homeOtherDaily.map(obj=>h("div",{key:"home_daily_other_"+obj.id,style:"border-top:1px solid rgba(255,255,255,0.04);padding-top:9.5px;margin-top:1px"},
+          h(RR,{obj,isW:false})
+        )),
+        homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"display:flex;align-items:center;gap:9px;padding:9.5px 0 0;margin-top:1px;border-top:1px solid rgba(255,255,255,0.04)"},
           QuestIcon(family.id,family.icon,16),
           h("span",{style:"flex:1;font-size:12px;color:var(--tx)"},family.label)
         ))
