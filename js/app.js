@@ -3884,12 +3884,12 @@ function isUncappedProfessionalWeeklyQuest(obj){
         homeOtherDaily.map(obj=>h("div",{key:"home_daily_other_"+obj.id,style:"border-top:1px solid rgba(255,255,255,0.04);padding:9.5px 0 2px;margin-top:1px"},
           h(RR,{obj,isW:false})
         )),
-        homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"padding:9.5px 0 9.5px;margin-top:1px;border-top:1px solid rgba(255,255,255,0.04)"},
-          h("div",{style:"display:flex;align-items:center;gap:9px"},
-            QuestIcon(family.id,family.icon,16),
-            h("span",{style:"flex:1;font-size:12px;color:var(--tx)"},family.label)
+        homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"padding:9.5px 0 2px;margin-top:1px;border-top:1px solid rgba(255,255,255,0.04)"},
+          h("div",{style:"display:flex;align-items:center;gap:8px;min-height:18px"},
+            QuestIcon(family.id,family.icon,14),
+            h("span",{style:"flex:1;font-size:12px;color:var(--tx);line-height:1.25"},family.label)
           ),
-          h("div",{style:"margin:7px 0 0 25px"},DailyFamilyProgressBar(family.children,5))
+          h("div",{style:"margin:3px 0 8px 22px"},DailyFamilyProgressBar(family.children,5))
         ))
       ),
       secs.map(({lb,ob,iw,empty})=>
