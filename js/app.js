@@ -3762,7 +3762,9 @@ function isUncappedProfessionalWeeklyQuest(obj){
       const children=DAILY_EXERCISE_OBJECTS.filter(item=>item.dailyFamilyId===family.id);
       const completed=children.filter(item=>(Number(tLog[item.id])||0)>=getEffectiveTarget(item.id)).length;
       return {...family,children,completed,total:children.length,valid:children.length>0&&completed===children.length};
-    }).filter(family=>family&&!family.valid);
+    // Sur l'accueil, un corps musculaire quitte les quêtes restantes dès
+    // qu'au moins une de ses quêtes est entièrement validée.
+    }).filter(family=>family&&family.completed===0);
     const HOME_DAILY_ORDER=["water","sleep","reading"];
     const homeOtherDaily=HOME_DAILY_ORDER.map(id=>visibleRemainingDaily.find(item=>item.id===id)).filter(Boolean);
     const secs=[
@@ -3878,7 +3880,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
       suspendedDungeon&&h(SuspendedDungeonCard,{compact:true}),
 
       h("div",{class:"card"},
-        h("div",{class:"ctitle"},"Quêtes journalières"),
+        h("div",{class:"ctitle"},"Quêtes journalières restantes"),
         homeOtherDaily.map(obj=>h("div",{key:"home_daily_other_"+obj.id,style:"border-top:1px solid rgba(255,255,255,0.04);padding:9.5px 0 2px;margin-top:1px"},
           h(RR,{obj,isW:false})
         )),
