@@ -856,6 +856,26 @@ function App(){
   });
   const DAILY_EXERCISE_BY_KEY = Object.fromEntries(DAILY_EXERCISE_OBJECTS.map(item=>[item.id,item]));
 
+  // Barre segmentée : chaque segment représente une quête du corps musculaire.
+  // Progression en cours = hachures ; objectif atteint = segment plein.
+  function DailyFamilyProgressBar(children, height=6){
+    const segments=(children||[]).map(item=>{
+      const target=Math.max(1,Number(getEffectiveTarget(item.id))||1);
+      const value=Math.max(0,Number(tLog[item.id])||0);
+      const pct=Math.max(0,Math.min(100,(value/target)*100));
+      const done=value>=target;
+      const fillStyle=done
+        ? "width:100%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);opacity:1"
+        : pct>0
+          ? "width:"+pct+"%;background-image:repeating-linear-gradient(-45deg,rgba(139,92,246,.55),rgba(139,92,246,.55) 4px,#a78bfa 4px,#a78bfa 8px);background-size:11.31px 11.31px;opacity:.95"
+          : "width:0%";
+      return h("div",{key:item.id,style:"flex:1;min-width:0;height:"+height+"px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden"},
+        h("div",{style:"height:100%;border-radius:99px;transition:width .25s;"+fillStyle})
+      );
+    });
+    return h("div",{style:"display:flex;gap:3px;width:100%;height:"+height+"px;overflow:hidden;border-radius:99px"},segments);
+  }
+
   const tLog  = state.dailyLog[today]||{};
   const activeInjury=injuryForDay(state,today);
   const wLog  = state.weeklyLog[wk]||{};
@@ -3741,7 +3761,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
       if(!familyObj)return null;
       const children=DAILY_EXERCISE_OBJECTS.filter(item=>item.dailyFamilyId===family.id);
       const completed=children.filter(item=>(Number(tLog[item.id])||0)>=getEffectiveTarget(item.id)).length;
-      return {...family,completed,total:children.length,valid:completed>0};
+      return {...family,children,completed,total:children.length,valid:children.length>0&&completed===children.length};
     }).filter(family=>family&&!family.valid);
     const HOME_DAILY_ORDER=["water","sleep","reading"];
     const homeOtherDaily=HOME_DAILY_ORDER.map(id=>visibleRemainingDaily.find(item=>item.id===id)).filter(Boolean);
@@ -3862,14 +3882,21 @@ function isUncappedProfessionalWeeklyQuest(obj){
         homeOtherDaily.map(obj=>h("div",{key:"home_daily_other_"+obj.id,style:"border-top:1px solid rgba(255,255,255,0.04);padding-top:9.5px;margin-top:1px"},
           h(RR,{obj,isW:false})
         )),
-        homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"display:flex;align-items:center;gap:9px;padding:9.5px 0 0;margin-top:1px;border-top:1px solid rgba(255,255,255,0.04)"},
-          QuestIcon(family.id,family.icon,16),
-          h("span",{style:"flex:1;font-size:12px;color:var(--tx)"},family.label)
+        homeDailyFamilies.map(family=>h("div",{key:"home_daily_"+family.id,style:"padding:9.5px 0 0;margin-top:1px;border-top:1px solid rgba(255,255,255,0.04)"},
+          h("div",{style:"display:flex;align-items:center;gap:9px"},
+            QuestIcon(family.id,family.icon,16),
+            h("span",{style:"flex:1;font-size:12px;color:var(--tx)"},family.label)
+          ),
+          h("div",{style:"margin:7px 0 0 25px"},DailyFamilyProgressBar(family.children,5))
         ))
       ),
       secs.map(({lb,ob,iw,empty})=>
         ob.length>0
-          ? h("div",{key:lb,class:"card"},h("div",{class:"ctitle"},lb),ob.map(o=>o.isEnduranceChoice?h(EnduranceChoiceItem,{key:o.id,mode:"home"}):h(RR,{key:o.id,obj:o,isW:iw})))
+          ? h("div",{key:lb,class:"card"},h("div",{class:"ctitle"},lb),ob.map(o=>
+              lb==="Quêtes bonus restantes"
+                ? h("div",{key:"home_bonus_sep_"+o.id,style:"padding-top:9.5px;margin-top:1px;border-top:1px solid rgba(255,255,255,0.04)"},o.isEnduranceChoice?h(EnduranceChoiceItem,{mode:"home"}):h(RR,{obj:o,isW:iw}))
+                : o.isEnduranceChoice?h(EnduranceChoiceItem,{key:o.id,mode:"home"}):h(RR,{key:o.id,obj:o,isW:iw})
+            ))
           : empty
             ? h("div",{key:lb,class:"card",style:"border-color:#4ade8044"},
                 h("div",{class:"ctitle",style:"color:#4ade80"},lb),
@@ -3992,9 +4019,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
               h("div",{style:"flex:1;min-width:0;font-size:13px;font-weight:800;color:var(--tx)"},family.label),
               valid&&h("div",{style:"font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:.6px;color:#4ade80;white-space:nowrap"},"VALIDÉ"+(completed>1?" x"+completed:""))
             ),
-            h("div",{style:"height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden;margin-top:10px"},
-              h("div",{style:"height:100%;width:"+(valid?100:0)+"%;background:linear-gradient(90deg,#8b5cf6,#a78bfa);border-radius:99px;transition:width .2s"})
-            ),
+            h("div",{style:"margin-top:10px"},DailyFamilyProgressBar(children,6)),
             h("div",{style:"margin-top:10px"},
               h("button",{type:"button",onClick:()=>setOpenDailyFamily(current=>current===family.id?null:family.id),
                 "aria-expanded":openDailyFamily===family.id,
