@@ -4021,7 +4021,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
           const valid=completed>0;
           return h("div",{key:"daily_family_"+family.id,style:"margin-top:10px;padding:12px;border:1px solid "+(valid?"var(--rc)":"rgba(255,255,255,.09)")+";border-radius:12px;background:rgba(255,255,255,.025)"},
             h("div",{style:"display:flex;align-items:center;gap:9px"},
-              QuestIcon(family.id,family.icon,18,"width:26px;height:26px;flex-shrink:0"),
+              QuestIcon(family.id,family.icon,14,"width:18px;height:18px;flex-shrink:0"),
               h("div",{style:"flex:1;min-width:0;font-size:13px;font-weight:800;color:var(--tx)"},family.label),
               valid&&h("div",{style:"font-family:Orbitron,sans-serif;font-size:9px;letter-spacing:.6px;color:#4ade80;white-space:nowrap"},"VALIDÉ"+(completed>1?" x"+completed:""))
             ),
