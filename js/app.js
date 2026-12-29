@@ -107,7 +107,7 @@ import {
 } from "./exerciseRotation.js?v=20261226-body-groups-v2";
 import { applyQuestTuning, nextQuestTuning, questTuningForDay, saveQuestTuning } from "./questTuning.js?v=20261208-daily-multiples-bonus-v1";
 import { cleanQuestCatalog, activeCatalogEntry } from "./questCatalog.js?v=20261202-tier-labels-wall-sit-rotation-v1";
-import { CatalogEditor } from "./catalogEditor.js?v=20261208-daily-multiples-bonus-v1";
+import { CatalogEditor } from "./catalogEditor.js?v=20261229-catalog-editor-strict-mode-fix-v1";
 import {
   questRecordUnit,
   recordRotationIdForDay,

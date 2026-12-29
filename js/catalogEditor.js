@@ -24,7 +24,6 @@ export function CatalogEditor({row,catalog,tuning,externalError,onClose,onSave})
   const initial={...baseInitial};
   if(latestRevision){
     if(latestRevision.target!=null)initial.target=latestRevision.target;
-    if(latestRevision.buttons?.length)initialButtonsFromRevision=latestRevision.buttons;
     if(latestRevision.rewards){
       for(const key of ["xpPer","xpPer2","xpPer3","binaryXp","xp","xp2","xp3"]){
         if(latestRevision.rewards[key]!=null)initial[key]=latestRevision.rewards[key];
