@@ -4860,7 +4860,7 @@ function isUncappedProfessionalWeeklyQuest(obj){
           ),
           h("div",{class:"divider"})
         )),
-        Object.entries(DRAW_POOLS).map(([pool,items])=>h(Fragment,{key:"draw_"+pool},
+        Object.entries(DRAW_POOLS).filter(([pool])=>pool!=="daily").map(([pool,items])=>h(Fragment,{key:"draw_"+pool},
           h("div",{class:"msec"},
             h("button",{type:"button",onClick:()=>setSettingsSectionOpen(v=>v==="draw_"+pool?null:"draw_"+pool),style:"display:flex;justify-content:space-between;align-items:center;width:100%;padding:4px 0;background:transparent;border:0;color:var(--tx);cursor:pointer;text-align:left"},
               h("span",{class:"mlbl",style:"margin:0"},"Tirage des "+({daily:"quêtes journalières",urgent:"quêtes urgentes",dungeon:"donjons",breach:"portails"}[pool])),
