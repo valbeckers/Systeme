@@ -855,6 +855,21 @@ function App(){
     }).filter(Boolean);
   });
   const DAILY_EXERCISE_BY_KEY = Object.fromEntries(DAILY_EXERCISE_OBJECTS.map(item=>[item.id,item]));
+  // Les clés de famille (push, negative_pullups, abs, squats) ne sont que
+  // des marqueurs de validation/progression. Elles ne doivent jamais être
+  // comptabilisées comme des quêtes supplémentaires dans l'XP du jour.
+  const DAILY_FAMILY_LOG_IDS = new Set(["push","negative_pullups","abs","squats"]);
+  const ACTIVE_DAILY_EXERCISE_IDS = new Set([
+    todayExerciseRotation.push,
+    todayExerciseRotation.back,
+    todayExerciseRotation.abs,
+    todayExerciseRotation.legs
+  ].filter(Boolean));
+  const isCurrentDailyExerciseLog = (id,obj) => {
+    if(DAILY_FAMILY_LOG_IDS.has(id)) return false;
+    if(!obj?.dailyExerciseId) return true;
+    return ACTIVE_DAILY_EXERCISE_IDS.has(obj.dailyExerciseId);
+  };
 
   // Barre segmentée : chaque segment représente une quête du corps musculaire.
   // Progression en cours = hachures ; objectif atteint = segment plein.
@@ -1057,7 +1072,7 @@ function App(){
   };
 
   const todayXp = Object.entries(tLog).reduce((s,[id,a])=>{
-    const o=BONUS_QUEST_BY_ID[id]||DAILY_EXERCISE_BY_KEY[id]||objs.find(x=>x.id===id); if(!o) return s;
+    const o=BONUS_QUEST_BY_ID[id]||DAILY_EXERCISE_BY_KEY[id]||objs.find(x=>x.id===id); if(!o||!isCurrentDailyExerciseLog(id,o)) return s;
     const b = getEffectiveTarget(o.id);
     return s + questXpEarnedToday(o,a,b);
   },0) + extraTodayXp + legacyStreakTodayXp + legacySqTodayXp + legacyActiveDungeonTodayXp + legacyCompletedDungeonTodayXp;
@@ -1080,7 +1095,7 @@ function App(){
   };
   const questXpTodayRows=Object.entries(tLog).map(([id,amount])=>{
     const obj=BONUS_QUEST_BY_ID[id]||DAILY_EXERCISE_BY_KEY[id]||objs.find(x=>x.id===id);
-    if(!obj||!Number(amount))return null;
+    if(!obj||!Number(amount)||!isCurrentDailyExerciseLog(id,obj))return null;
     const target=getEffectiveTarget(obj.id);
     return {
       key:"quest_"+id,
